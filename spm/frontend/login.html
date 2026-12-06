@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark — Sign In</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body style="background-color:#f1f5f9; display:flex; flex-direction:column; min-height:100vh;">
+  <header class="public-nav">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <a href="/index.html" style="display:flex; align-items:center; gap:12px; text-decoration:none;">
+        <div class="logo-badge">P</div>
+        <div>
+          <div class="logo-text" style="color:var(--text-main);">SmartPark</div>
+          <div class="logo-role">Centralized Operations</div>
+        </div>
+      </a>
+    </div>
+    <div>
+      <a href="/register.html" class="btn btn-outline btn-sm">Create Customer Account</a>
+    </div>
+  </header>
+
+  <div style="flex-grow:1; display:flex; align-items:center; justify-content:center; padding:32px 16px;">
+    <div class="content-card" style="width:100%; max-width:440px; margin-bottom:0;">
+      <div class="card-header" style="flex-direction:column; align-items:flex-start; gap:4px; padding:24px 28px 16px;">
+        <h2 style="font-size:22px; font-weight:800;">Sign in to SmartPark</h2>
+        <p style="color:var(--text-muted); font-size:13px;">Enter your credentials to access your portal</p>
+      </div>
+
+      <div class="card-body" style="padding:24px 28px;">
+        <form id="loginForm">
+          <div class="form-group">
+            <label class="form-label" for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" class="form-control" placeholder="name@example.com" required autocomplete="email">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="form-label" for="loginPassword" style="margin-bottom:0;">Password</label>
+            </div>
+            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+
+          <div id="loginAlert" style="display:none; padding:10px 14px; border-radius:var(--radius-sm); font-size:13px; margin-bottom:16px;"></div>
+
+          <button type="submit" id="submitBtn" class="btn btn-primary" style="width:100%; padding:12px; font-size:15px;">
+            Sign In
+          </button>
+        </form>
+
+        <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--border-color); text-align:center;">
+          <p style="font-size:13px; color:var(--text-muted);">
+            New customer? <a href="/register.html" style="font-weight:600;">Create an account</a>
+          </p>
+        </div>
+
+        <!-- Quick Demo Switcher -->
+        <div style="margin-top:20px; background-color:#f8fafc; border:1px dashed var(--border-color); border-radius:var(--radius-sm); padding:14px;">
+          <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; text-align:center;">
+            Quick Demo Login Credentials
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillCredentials('admin@smartpark.com', 'Admin@SmartPark2026')">
+              Admin Demo
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillCredentials('staff@smartpark.com', 'Staff@SmartPark2026')">
+              Staff Demo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // Redirect if already logged in
+    const existing = Auth.getUser();
+    if (existing && Auth.getToken()) {
+      if (existing.role === 'admin') window.location.href = '/admin/index.html';
+      else if (existing.role === 'staff') window.location.href = '/staff/index.html';
+      else window.location.href = '/customer/index.html';
+    }
+
+    function fillCredentials(email, pwd) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = pwd;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const alertBox = document.getElementById('loginAlert');
+      const submitBtn = document.getElementById('submitBtn');
+
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Authenticating...';
+
+      try {
+        const res = await API.post('/auth/login', { email, password });
+        Auth.setAuth(res.data.token, res.data.user);
+        showToast('Login successful! Redirecting...', 'success');
+
+        const role = res.data.user.role;
+        setTimeout(() => {
+          if (role === 'admin') window.location.href = '/admin/index.html';
+          else if (role === 'staff') window.location.href = '/staff/index.html';
+          else window.location.href = '/customer/index.html';
+        }, 600);
+      } catch (err) {
+        alertBox.className = 'toast-error';
+        alertBox.innerText = err.message || 'Login failed. Please check your credentials.';
+        alertBox.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Sign In';
+      }
+    });
+  </script>
+</body>
+</html>

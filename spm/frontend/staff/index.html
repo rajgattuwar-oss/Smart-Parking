@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark — Operations Staff Portal</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" style="background-color:#0f172a;">
+      <div class="sidebar-header">
+        <div class="logo-badge" style="background:linear-gradient(135deg, #10b981, #06b6d4);">S</div>
+        <div>
+          <div class="logo-text">SmartPark</div>
+          <div class="logo-role" style="color:#34d399;">Operations Staff</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="switchStaffTab('overview')">
+          <span class="nav-icon">📊</span> Operations Overview
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('entry')">
+          <span class="nav-icon">📥</span> Vehicle Entry & Scan
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('exit')">
+          <span class="nav-icon">📤</span> Vehicle Exit & Billing
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('sessions')">
+          <span class="nav-icon">🅿️</span> Parking Sessions
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('slots')">
+          <span class="nav-icon">🗺️</span> Facilities & Slot Map
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('maintenance')">
+          <span class="nav-icon">🛠️</span> Slot Maintenance
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('waitlist')">
+          <span class="nav-icon">⏳</span> Active Waitlists
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('passes')">
+          <span class="nav-icon">💳</span> Verify Parking Pass
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('activity')">
+          <span class="nav-icon">📜</span> My Activity Log
+        </a>
+        <a class="nav-item" onclick="switchStaffTab('profile')">
+          <span class="nav-icon">👤</span> Staff Profile
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-summary">
+          <div class="user-avatar" style="background:#065f46; color:#34d399;" id="staffAvatar">S</div>
+          <div style="overflow:hidden;">
+            <div id="staffName" style="font-weight:600; font-size:14px; white-space:nowrap; text-overflow:ellipsis;">Staff Member</div>
+            <div id="staffRole" style="font-size:11px; color:#94a3b8;">All Facilities Access</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="Auth.logout()" style="width:100%; color:#f87171; border-color:#334155;">
+          🚪 Log Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <h1 class="page-title" id="staffPageTitle">Operations Overview</h1>
+        <div class="top-actions">
+          <span class="badge badge-successful">Staff Mode: Multi-Facility Active</span>
+          <button class="btn btn-primary btn-sm" onclick="switchStaffTab('entry')">+ Process Entry</button>
+          <button class="btn btn-success btn-sm" onclick="switchStaffTab('exit')">+ Process Exit</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- TAB 1: OVERVIEW -->
+        <section id="tab-overview" class="staff-tab-pane">
+          <div class="dashboard-grid">
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Active Parked Vehicles</div>
+                <div class="kpi-value" id="kpiActiveSessions">0</div>
+                <div class="kpi-subtitle">Across all facilities</div>
+              </div>
+              <div class="kpi-icon icon-blue">🚗</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Completed Exits Today</div>
+                <div class="kpi-value" id="kpiTodayExits">0</div>
+                <div class="kpi-subtitle">Processed sessions</div>
+              </div>
+              <div class="kpi-icon icon-green">📤</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Slots Under Maintenance</div>
+                <div class="kpi-value" id="kpiActiveMaint">0</div>
+                <div class="kpi-subtitle">Pending repair</div>
+              </div>
+              <div class="kpi-icon icon-red">🛠️</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Waiting Customers</div>
+                <div class="kpi-value" id="kpiWaitlistCount">0</div>
+                <div class="kpi-subtitle">In queue for slots</div>
+              </div>
+              <div class="kpi-icon icon-amber">⏳</div>
+            </div>
+          </div>
+
+          <!-- Quick Gate Action Cards -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:28px;">
+            <div class="content-card" style="margin-bottom:0; background:linear-gradient(135deg, #f0fdf4, #ffffff); border-color:#86efac;">
+              <div class="card-body">
+                <h3 style="font-size:18px; font-weight:700; color:#065f46; margin-bottom:6px;">📥 Entry Gate Scanner</h3>
+                <p style="font-size:13px; color:#166534; margin-bottom:16px;">
+                  Scan customer reservation QR token or manually verify vehicle plate to permit entry and assign slot.
+                </p>
+                <button class="btn btn-success" onclick="switchStaffTab('entry')">Open Entry Terminal</button>
+              </div>
+            </div>
+
+            <div class="content-card" style="margin-bottom:0; background:linear-gradient(135deg, #eff6ff, #ffffff); border-color:#93c5fd;">
+              <div class="card-body">
+                <h3 style="font-size:18px; font-weight:700; color:#1e40af; margin-bottom:6px;">📤 Exit Gate & Billing Terminal</h3>
+                <p style="font-size:13px; color:#1e3a8a; margin-bottom:16px;">
+                  Verify vehicle checkout, auto-calculate parking duration, collect fees, waive for pass holders, and release slot.
+                </p>
+                <button class="btn btn-primary" onclick="switchStaffTab('exit')">Open Exit Terminal</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Active Sessions Table -->
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">Live Active Parking Sessions</h2>
+              <button class="btn btn-outline btn-sm" onclick="loadOverviewStats()">↻ Refresh</button>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="overviewSessionsTable">
+                  <thead>
+                    <tr>
+                      <th>Session Code</th>
+                      <th>Facility</th>
+                      <th>Slot</th>
+                      <th>Vehicle Plate</th>
+                      <th>Customer</th>
+                      <th>Entry Time</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading active sessions...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: VEHICLE ENTRY TERMINAL -->
+        <section id="tab-entry" class="staff-tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+            <!-- Lookup / Scanner Form -->
+            <div class="content-card">
+              <div class="card-header">
+                <h2 class="card-title">📷 Reservation QR & Plate Verification</h2>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn btn-outline btn-sm" id="toggleCameraFacingBtn" onclick="toggleScannerFacing()" style="display:none;">🔄 Flip Camera</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="startScannerBtn" onclick="startQRScanner()">📷 Open Scanner</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="stopScannerBtn" onclick="stopQRScanner()" style="display:none;">⏹ Close</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <!-- HTML5 Camera Viewport -->
+                <div id="scannerViewport" style="display:none; position:relative; background:#0f172a; border-radius:var(--radius-sm); overflow:hidden; max-height:260px; margin-bottom:16px; text-align:center;">
+                  <video id="scannerVideo" style="width:100%; max-height:260px; object-fit:cover;" autoplay playsinline muted></video>
+                  <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:160px; height:160px; border:2px dashed #10b981; border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.4);"></div>
+                  <div style="position:absolute; bottom:6px; left:0; right:0; text-align:center; color:#ffffff; font-size:12px; text-shadow:0 1px 3px #000;">
+                    Align customer QR code inside frame
+                  </div>
+                </div>
+
+                <!-- Manual Input Fallback -->
+                <form id="verifyEntryForm">
+                  <div class="form-group">
+                    <label class="form-label" for="entryTokenInput">QR Token / Reservation Code / Vehicle Plate *</label>
+                    <div style="display:flex; gap:8px;">
+                      <input type="text" id="entryTokenInput" class="form-control" placeholder="Scan QR or type RES-XXXX / Vehicle Plate" required autofocus>
+                      <button type="submit" id="verifyBtn" class="btn btn-primary" style="white-space:nowrap;">Verify</button>
+                    </div>
+                  </div>
+                </form>
+
+                <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--border-color);">
+                  <h4 style="font-size:14px; font-weight:700; margin-bottom:12px;">Alternative: Walk-in Vehicle Entry (No Prior Reservation)</h4>
+                  <form id="walkinEntryForm">
+                    <div class="form-group">
+                      <label class="form-label" for="walkinPlate">Registered Vehicle License Plate *</label>
+                      <input type="text" id="walkinPlate" class="form-control" placeholder="MH-12-AB-1234">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="walkinSlotId">Available Slot ID *</label>
+                      <input type="number" id="walkinSlotId" class="form-control" placeholder="e.g. 1">
+                    </div>
+                    <button type="submit" class="btn btn-outline" style="width:100%;">Record Walk-in Entry</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Verification Details Result Card -->
+            <div class="content-card" id="verificationResultCard" style="display:none;">
+              <div class="card-header">
+                <h2 class="card-title">Reservation Details</h2>
+                <span class="badge" id="resStatusBadge">Status</span>
+              </div>
+              <div class="card-body">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+                  <div>
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase;">Customer</div>
+                    <div style="font-weight:700;" id="vResCustomer">-</div>
+                    <div style="font-size:12px; color:var(--text-muted);" id="vResPhone">-</div>
+                  </div>
+                  <div>
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase;">Vehicle</div>
+                    <div style="font-weight:700;" id="vResVehicle">-</div>
+                    <div style="font-size:12px; color:var(--text-muted);" id="vResVehicleType">-</div>
+                  </div>
+                </div>
+
+                <div style="background:#f8fafc; padding:14px; border-radius:var(--radius-sm); margin-bottom:16px;">
+                  <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase;">Assigned Slot & Facility</div>
+                  <div style="font-size:18px; font-weight:800; color:var(--primary);" id="vResSlot">-</div>
+                  <div style="font-size:13px; color:#334155;" id="vResFacility">-</div>
+                </div>
+
+                <div style="margin-bottom:16px; font-size:13px;">
+                  <div>Time Window: <strong id="vResTimeWindow">-</strong></div>
+                  <div>Estimated Amount: <strong id="vResEstAmount">-</strong></div>
+                </div>
+
+                <div id="vPassNotice" style="display:none; background:#ecfdf5; border:1px solid #86efac; border-radius:var(--radius-sm); padding:10px 14px; font-size:13px; color:#065f46; margin-bottom:16px;">
+                  ✓ Vehicle holds an active Parking Pass!
+                </div>
+
+                <button type="button" id="confirmEntryBtn" class="btn btn-success btn-lg" style="width:100%;" onclick="executeEntry()">
+                  ✓ Confirm Entry & Open Gate
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: VEHICLE EXIT & BILLING -->
+        <section id="tab-exit" class="staff-tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+            <!-- Exit Identifier Input -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Vehicle Checkout & Exit Verification</h2></div>
+              <div class="card-body">
+                <form id="verifyExitForm">
+                  <div class="form-group">
+                    <label class="form-label" for="exitIdentifierInput">Session Code / Vehicle License Plate / QR Token *</label>
+                    <input type="text" id="exitIdentifierInput" class="form-control" placeholder="SES-XXXX or MH-12-AB-1234" required autofocus>
+                  </div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+                    <button type="submit" id="previewExitBtn" class="btn btn-primary" style="width:100%;">
+                      🔍 Calculate Fees & Preview Bill
+                    </button>
+                    <button type="button" id="calcExitBtn" class="btn btn-outline" style="width:100%;" onclick="executeDirectExit()">
+                      🚪 Quick Exit Process
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Exit Receipt Summary Card -->
+            <div class="content-card" id="exitResultCard" style="display:none;">
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 class="card-title">Checkout Receipt & Fee Breakdown</h2>
+                <span class="badge badge-in_progress" id="exitBillStatusBadge">Active (Bill Preview)</span>
+              </div>
+              <div class="card-body">
+                <div style="text-align:center; padding:16px; background:#f8fafc; border-radius:var(--radius-sm); margin-bottom:20px; border:1px solid #e2e8f0;">
+                  <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Final Amount Payable</div>
+                  <div style="font-size:32px; font-weight:800; color:var(--primary);" id="exitTotalDue">₹0.00</div>
+                  <div style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="exitSessionCode">SES-XXXX</div>
+                </div>
+
+                <div style="font-size:13px; display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Session Code:</span>
+                    <strong id="exitSessionCodeVal">-</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Vehicle Reg Number:</span>
+                    <strong id="exitLicensePlate">-</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Vehicle Type:</span>
+                    <span id="exitVehicleType">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Facility Name:</span>
+                    <span id="exitFacilityName">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Slot Number:</span>
+                    <strong id="exitSlotNumber">-</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Entry Timestamp:</span>
+                    <span id="exitEntryTime">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Exit / Projected Time:</span>
+                    <span id="exitExitTime">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Parking Duration:</span>
+                    <strong id="exitDuration">-</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Hourly Tariff Rate:</span>
+                    <span id="exitHourlyRate">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Per-Minute Rate:</span>
+                    <strong id="exitPerMinRate">-</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Billable Minutes:</span>
+                    <span id="exitBillableMins">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Base Parking Fee:</span>
+                    <span id="exitBaseFee">₹0.00</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Tax (GST):</span>
+                    <span id="exitTaxAmount">₹0.00</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                    <span style="color:var(--text-muted);">Penalty / Overstay:</span>
+                    <span id="exitPenaltyFee" style="color:var(--danger); font-weight:700;">₹0.00</span>
+                  </div>
+                </div>
+
+                <!-- Pass Active Notice -->
+                <div id="exitPassAppliedNotice" style="display:none; background:#ecfdf5; border:1px solid #86efac; border-radius:var(--radius-sm); padding:10px 14px; font-size:13px; color:#065f46; margin-bottom:16px;">
+                  ✓ Vehicle holds an active prepaid Parking Pass. Base parking charges waived!
+                </div>
+
+                <!-- Record Payment & Confirm Exit Section -->
+                <div id="exitActionSection" style="background:#f0fdf4; border:1px solid #86efac; border-radius:var(--radius-sm); padding:16px;">
+                  <h4 style="font-size:14px; font-weight:700; color:#065f46; margin-bottom:12px;">Payment Collection & Exit Confirmation</h4>
+                  
+                  <div id="exitPaymentMethodGroup" class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label" for="exitPaymentMethod" style="color:#166534; font-weight:600;">Payment Method</label>
+                    <select id="exitPaymentMethod" class="form-control">
+                      <option value="cash">Cash Collected at Gate</option>
+                      <option value="upi">UPI / Dynamic QR Code Scan</option>
+                      <option value="credit_card">Card Swiped (POS Terminal)</option>
+                    </select>
+                  </div>
+
+                  <div style="display:flex; flex-direction:column; gap:8px;">
+                    <button type="button" id="collectAndExitBtn" class="btn btn-success" style="width:100%;" onclick="confirmExitWithPayment()">
+                      💵 Collect Payment & Finalize Exit
+                    </button>
+                    <button type="button" id="unpaidExitBtn" class="btn btn-outline" style="width:100%; font-size:12px;" onclick="confirmExitWithoutPayment()">
+                      ⏱️ Finalize Exit (Mark Unpaid / Online Payment)
+                    </button>
+                    <button type="button" id="zeroFeeExitBtn" class="btn btn-success" style="width:100%; display:none;" onclick="confirmZeroFeeExit()">
+                      ✓ Confirm Exit & Release Slot (₹0.00)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SESSIONS -->
+        <section id="tab-sessions" class="staff-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">All Parking Sessions Across Facilities</h2>
+              <div style="display:flex; gap:10px;">
+                <select id="staffSessionStatusFilter" class="form-control" style="width:160px;" onchange="loadStaffSessions()">
+                  <option value="active">Active Sessions</option>
+                  <option value="completed">Completed Sessions</option>
+                </select>
+                <input type="text" id="staffSessionSearch" class="form-control" placeholder="Search plate or code..." style="width:200px;" oninput="loadStaffSessions()">
+              </div>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="staffSessionsTable">
+                  <thead>
+                    <tr>
+                      <th>Session Code</th>
+                      <th>Facility & Slot</th>
+                      <th>Plate</th>
+                      <th>Customer</th>
+                      <th>Entry Time</th>
+                      <th>Exit Time</th>
+                      <th>Duration</th>
+                      <th>Total Fee</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="9" class="empty-state">Loading sessions...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: SLOT MAP -->
+        <section id="tab-slots" class="staff-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">Real-Time Facility Slot Map</h2>
+              <select id="staffSlotFacilitySelect" class="form-control" style="width:280px;" onchange="loadStaffSlotMap(this.value)">
+                <option value="">-- Select Facility --</option>
+              </select>
+            </div>
+            <div class="card-body" id="staffSlotMapContainer">
+              <div class="empty-state">Select a facility to inspect its live slot map.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: MAINTENANCE -->
+        <section id="tab-maintenance" class="staff-tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <!-- Report Issue Form -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Report Defective Slot</h2></div>
+              <div class="card-body">
+                <form id="reportMaintForm">
+                  <div class="form-group">
+                    <label class="form-label" for="maintSlotId">Slot ID *</label>
+                    <input type="number" id="maintSlotId" class="form-control" placeholder="e.g. 5" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="maintIssueType">Issue Type *</label>
+                    <select id="maintIssueType" class="form-control" required>
+                      <option value="sensor_malfunction">Sensor Malfunction</option>
+                      <option value="surface_damage">Surface Damage / Oil Spill</option>
+                      <option value="ev_charger_fault">EV Charger Fault</option>
+                      <option value="paint_marking">Paint / Line Marking</option>
+                      <option value="cleaning">Needs Cleaning / Obstruction</option>
+                      <option value="other">Other Maintenance Issue</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="maintSeverity">Severity</label>
+                    <select id="maintSeverity" class="form-control">
+                      <option value="medium">Medium</option>
+                      <option value="low">Low</option>
+                      <option value="high">High</option>
+                      <option value="critical">Critical (Block immediately)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="maintDesc">Description *</label>
+                    <textarea id="maintDesc" class="form-control" rows="4" placeholder="Describe the physical damage..." required></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-danger" style="width:100%;">
+                    Log Issue & Mark Slot Unavailable
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Maintenance Records Table -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Maintenance Records</h2></div>
+              <div class="card-body" style="padding:0;">
+                <div class="table-responsive">
+                  <table class="table" id="staffMaintTable">
+                    <thead>
+                      <tr>
+                        <th>Slot</th>
+                        <th>Facility</th>
+                        <th>Issue</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Reported</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody><tr><td colspan="7" class="empty-state">Loading maintenance records...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: WAITLIST -->
+        <section id="tab-waitlist" class="staff-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header"><h2 class="card-title">Facility Waitlists Queue</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="staffWaitlistTable">
+                  <thead>
+                    <tr>
+                      <th>Queue #</th>
+                      <th>Facility</th>
+                      <th>Customer Name</th>
+                      <th>Phone</th>
+                      <th>Vehicle Type</th>
+                      <th>Status</th>
+                      <th>Requested At</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading waitlists...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: VERIFY PASS -->
+        <section id="tab-passes" class="staff-tab-pane" style="display:none;">
+          <div class="content-card" style="max-width:540px; margin:0 auto;">
+            <div class="card-header"><h2 class="card-title">Verify Vehicle Parking Pass</h2></div>
+            <div class="card-body">
+              <form id="verifyPassForm">
+                <div class="form-group">
+                  <label class="form-label" for="passPlateInput">License Plate Number *</label>
+                  <input type="text" id="passPlateInput" class="form-control" placeholder="e.g. MH-12-AB-1234" required autofocus>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Check Pass Validity</button>
+              </form>
+
+              <div id="passCheckResult" style="display:none; margin-top:20px; padding:16px; border-radius:var(--radius-sm);"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: STAFF ACTIVITY -->
+        <section id="tab-activity" class="staff-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header"><h2 class="card-title">My Audit & Activity Log</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="staffActivityTable">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Action</th>
+                      <th>Entity</th>
+                      <th>ID</th>
+                      <th>IP Address</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="6" class="empty-state">Loading logs...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 10: STAFF PROFILE -->
+        <section id="tab-profile" class="staff-tab-pane" style="display:none;">
+          <div class="content-card" style="max-width:540px; margin:0 auto;">
+            <div class="card-header"><h2 class="card-title">Staff Profile & Credentials</h2></div>
+            <div class="card-body">
+              <form id="staffPwdForm">
+                <div class="form-group">
+                  <label class="form-label">Email</label>
+                  <input type="email" id="spEmail" class="form-control" disabled>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" id="spName" class="form-control" disabled>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Employee ID</label>
+                  <input type="text" id="spEmpId" class="form-control" disabled>
+                </div>
+                <hr style="margin:20px 0; border:0; border-top:1px solid var(--border-color);">
+                <h4 style="font-size:14px; margin-bottom:12px;">Change Password</h4>
+                <div class="form-group">
+                  <label class="form-label" for="spOldPwd">Current Password *</label>
+                  <input type="password" id="spOldPwd" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="spNewPwd">New Password *</label>
+                  <input type="password" id="spNewPwd" class="form-control" required minlength="6">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Update Password</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/jsqr.min.js"></script>
+  <script>
+    if (!Auth.requireRole('staff') && !Auth.requireRole('admin')) {
+      // redirected
+    }
+
+    let verifiedReservation = null;
+    let completedExitSession = null;
+    let pendingExitPreview = null;
+
+    // ------------------------------------------------------------------------
+    // HTML5 Camera QR Scanner (BarcodeDetector API + jsQR Universal Fallback)
+    // ------------------------------------------------------------------------
+    let scannerStream = null;
+    let scannerAnimFrame = null;
+    let currentFacingMode = 'environment';
+    let barcodeDetector = null;
+    let offscreenScanCanvas = null;
+    let offscreenScanContext = null;
+
+    if ('BarcodeDetector' in window) {
+      try {
+        barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {
+        barcodeDetector = null;
+      }
+    }
+
+    async function startQRScanner() {
+      const viewport = document.getElementById('scannerViewport');
+      const video = document.getElementById('scannerVideo');
+      const startBtn = document.getElementById('startScannerBtn');
+      const stopBtn = document.getElementById('stopScannerBtn');
+      const facingBtn = document.getElementById('toggleCameraFacingBtn');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera media devices are not available in this browser context (HTTPS or localhost required). Please enter code manually below.', 'warning');
+        const input = document.getElementById('entryTokenInput');
+        if (input) input.focus();
+        return;
+      }
+
+      const hasBarcodeDetector = ('BarcodeDetector' in window) && !!barcodeDetector;
+      const hasJsQR = (typeof jsQR === 'function');
+
+      if (!hasBarcodeDetector && !hasJsQR) {
+        showToast('No compatible QR decoding engine found. Please enter code manually below.', 'warning');
+        const input = document.getElementById('entryTokenInput');
+        if (input) input.focus();
+        return;
+      }
+
+      try {
+        stopQRScanner();
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacingMode }
+        });
+        video.srcObject = scannerStream;
+        await video.play();
+
+        viewport.style.display = 'block';
+        startBtn.style.display = 'none';
+        stopBtn.style.display = 'inline-block';
+        facingBtn.style.display = 'inline-block';
+
+        scanFrameLoop();
+        showToast('Camera scanner started. Align customer QR code inside the green boundary.', 'info');
+      } catch (err) {
+        console.error('Camera access error:', err);
+        let errorMsg = 'Unable to access camera: ' + (err.message || 'Permission denied');
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          errorMsg = 'Camera permission was denied. Please allow camera access in browser permissions or enter token manually.';
+        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          errorMsg = 'No camera hardware found on this terminal. Please use manual entry.';
+        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+          errorMsg = 'Camera hardware is locked by another program or tab. Please close other camera apps.';
+        } else if (err.name === 'OverconstrainedError') {
+          errorMsg = 'Requested camera resolution/facing mode is not supported by device.';
+        }
+        showToast(errorMsg, 'error');
+        const input = document.getElementById('entryTokenInput');
+        if (input) input.focus();
+      }
+    }
+
+    function stopQRScanner() {
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(track => track.stop());
+        scannerStream = null;
+      }
+      if (scannerAnimFrame) {
+        cancelAnimationFrame(scannerAnimFrame);
+        scannerAnimFrame = null;
+      }
+      const viewport = document.getElementById('scannerViewport');
+      if (viewport) viewport.style.display = 'none';
+      const startBtn = document.getElementById('startScannerBtn');
+      const stopBtn = document.getElementById('stopScannerBtn');
+      const facingBtn = document.getElementById('toggleCameraFacingBtn');
+      if (startBtn) startBtn.style.display = 'inline-block';
+      if (stopBtn) stopBtn.style.display = 'none';
+      if (facingBtn) facingBtn.style.display = 'none';
+    }
+
+    function toggleScannerFacing() {
+      currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
+      startQRScanner();
+    }
+
+    async function scanFrameLoop() {
+      const video = document.getElementById('scannerVideo');
+      if (!video || !scannerStream || video.readyState !== video.HAVE_ENOUGH_DATA) {
+        scannerAnimFrame = requestAnimationFrame(scanFrameLoop);
+        return;
+      }
+
+      try {
+        let detected = false;
+        if (barcodeDetector) {
+          const barcodes = await barcodeDetector.detect(video);
+          if (barcodes.length > 0 && barcodes[0].rawValue) {
+            detected = true;
+            onQRCodeDetected(barcodes[0].rawValue);
+            return;
+          }
+        }
+        
+        if (!detected && typeof jsQR === 'function' && video.videoWidth > 0 && video.videoHeight > 0) {
+          if (!offscreenScanCanvas) {
+            offscreenScanCanvas = document.createElement('canvas');
+            offscreenScanContext = offscreenScanCanvas.getContext('2d', { willReadFrequently: true });
+          }
+          offscreenScanCanvas.width = video.videoWidth;
+          offscreenScanCanvas.height = video.videoHeight;
+          offscreenScanContext.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+          const imgData = offscreenScanContext.getImageData(0, 0, video.videoWidth, video.videoHeight);
+          const qrCode = jsQR(imgData.data, imgData.width, imgData.height, {
+            inversionAttempts: 'dontInvert'
+          });
+          if (qrCode && qrCode.data) {
+            onQRCodeDetected(qrCode.data);
+            return;
+          }
+        }
+      } catch (e) {
+        // frame decode skipped
+      }
+
+      scannerAnimFrame = requestAnimationFrame(scanFrameLoop);
+    }
+
+    function onQRCodeDetected(code) {
+      if (navigator.vibrate) navigator.vibrate(200);
+      document.getElementById('entryTokenInput').value = code;
+      showToast(`QR Code detected: ${code.substring(0, 16)}...`, 'success');
+      stopQRScanner();
+      document.getElementById('verifyEntryForm').dispatchEvent(new Event('submit'));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const user = Auth.getUser();
+      if (user) {
+        document.getElementById('staffName').innerText = user.full_name;
+        document.getElementById('staffAvatar').innerText = user.full_name[0].toUpperCase();
+      }
+      loadOverviewStats();
+      loadFacilitiesForStaff();
+    });
+
+    function switchStaffTab(tabId) {
+      if (tabId !== 'entry') stopQRScanner();
+      document.querySelectorAll('.staff-tab-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.style.display = 'block';
+
+      event?.currentTarget?.classList?.add('active');
+
+      const titles = {
+        'overview': 'Operations Overview',
+        'entry': 'Vehicle Entry Terminal',
+        'exit': 'Vehicle Exit & Billing Terminal',
+        'sessions': 'Facility Parking Sessions',
+        'slots': 'Facility Slot Map',
+        'maintenance': 'Slot Maintenance Management',
+        'waitlist': 'Active Waitlists',
+        'passes': 'Verify Parking Pass',
+        'activity': 'My Activity Log',
+        'profile': 'Staff Profile'
+      };
+      document.getElementById('staffPageTitle').innerText = titles[tabId] || 'Staff Operations';
+
+      if (tabId === 'overview') loadOverviewStats();
+      else if (tabId === 'sessions') loadStaffSessions();
+      else if (tabId === 'maintenance') loadMaintenanceRecords();
+      else if (tabId === 'waitlist') loadWaitlists();
+      else if (tabId === 'activity') loadActivityLogs();
+      else if (tabId === 'profile') loadStaffProfile();
+    }
+
+    // ------------------------------------------------------------------------
+    // Overview
+    // ------------------------------------------------------------------------
+    async function loadOverviewStats() {
+      try {
+        const res = await API.get('/staff/overview');
+        const d = res.data;
+        document.getElementById('kpiActiveSessions').innerText = d.active_sessions || 0;
+        document.getElementById('kpiTodayExits').innerText = d.today_exits || 0;
+        document.getElementById('kpiActiveMaint').innerText = d.active_maintenance || 0;
+        document.getElementById('kpiWaitlistCount').innerText = d.waiting_customers || 0;
+
+        // Load recent active sessions
+        const sessRes = await API.get('/staff/sessions', { status: 'active' });
+        const tbody = document.querySelector('#overviewSessionsTable tbody');
+        const rows = sessRes.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No vehicles currently parked.</td></tr>';
+        } else {
+          tbody.innerHTML = rows.slice(0, 10).map(s => `
+            <tr>
+              <td><strong>${escapeHtml(s.session_code)}</strong></td>
+              <td>${escapeHtml(s.facility_name)}</td>
+              <td><span class="badge badge-occupied">${escapeHtml(s.slot_number)}</span></td>
+              <td><strong>${escapeHtml(s.license_plate)}</strong></td>
+              <td>${escapeHtml(s.customer_name)}</td>
+              <td>${formatDateTime(s.entry_time)}</td>
+              <td>
+                <button class="btn btn-primary btn-sm" onclick="quickCheckout('${escapeHtml(s.session_code)}')">Process Exit</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function quickCheckout(sessionCode) {
+      switchStaffTab('exit');
+      document.getElementById('exitIdentifierInput').value = sessionCode;
+      document.getElementById('calcExitBtn').click();
+    }
+
+    // ------------------------------------------------------------------------
+    // Vehicle Entry Verification
+    // ------------------------------------------------------------------------
+    document.getElementById('verifyEntryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = document.getElementById('entryTokenInput').value.trim();
+      const card = document.getElementById('verificationResultCard');
+      const btn = document.getElementById('verifyBtn');
+
+      btn.disabled = true;
+      btn.innerText = 'Verifying...';
+
+      try {
+        const res = await API.post('/staff/verify-reservation', { token_or_code: token });
+        verifiedReservation = res.data;
+
+        document.getElementById('resStatusBadge').innerText = verifiedReservation.status.toUpperCase();
+        document.getElementById('resStatusBadge').className = `badge badge-${verifiedReservation.status}`;
+        document.getElementById('vResCustomer').innerText = verifiedReservation.customer_name;
+        document.getElementById('vResPhone').innerText = verifiedReservation.customer_phone || 'No phone';
+        document.getElementById('vResVehicle').innerText = verifiedReservation.license_plate;
+        document.getElementById('vResVehicleType').innerText = `${verifiedReservation.vehicle_type} (${verifiedReservation.make || ''} ${verifiedReservation.model || ''})`;
+        document.getElementById('vResSlot').innerText = `Slot ${verifiedReservation.slot_number} (${verifiedReservation.slot_type})`;
+        document.getElementById('vResFacility').innerText = `${verifiedReservation.facility_name} (${verifiedReservation.facility_city})`;
+        document.getElementById('vResTimeWindow').innerText = `${formatDateTime(verifiedReservation.start_time)} to ${formatDateTime(verifiedReservation.end_time)}`;
+        document.getElementById('vResEstAmount').innerText = formatCurrency(verifiedReservation.estimated_amount);
+
+        const passNotice = document.getElementById('vPassNotice');
+        if (verifiedReservation.has_active_pass) {
+          passNotice.style.display = 'block';
+        } else {
+          passNotice.style.display = 'none';
+        }
+
+        const confirmBtn = document.getElementById('confirmEntryBtn');
+        if (verifiedReservation.status !== 'confirmed') {
+          confirmBtn.disabled = true;
+          confirmBtn.innerText = `Cannot Check In (${verifiedReservation.status.toUpperCase()})`;
+        } else {
+          confirmBtn.disabled = false;
+          confirmBtn.innerText = '✓ Confirm Entry & Open Gate';
+        }
+
+        card.style.display = 'block';
+        showToast('Reservation found and verified!', 'success');
+      } catch (err) {
+        card.style.display = 'none';
+        showToast(err.message || 'Verification failed. Reservation not found.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Verify Reservation';
+      }
+    });
+
+    async function executeEntry() {
+      if (!verifiedReservation) return;
+      const confirmBtn = document.getElementById('confirmEntryBtn');
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = 'Recording Entry...';
+
+      try {
+        const res = await API.post('/staff/entry', {
+          token_or_code: verifiedReservation.qr_token
+        });
+        showToast(`Vehicle Entry Recorded! Session ID: ${res.data.session_code}`, 'success');
+        document.getElementById('verificationResultCard').style.display = 'none';
+        document.getElementById('verifyEntryForm').reset();
+        verifiedReservation = null;
+        loadOverviewStats();
+      } catch (err) {
+        showToast(err.message || 'Failed to record entry.', 'error');
+        confirmBtn.disabled = false;
+        confirmBtn.innerText = '✓ Confirm Entry & Open Gate';
+      }
+    }
+
+    // Walk-in entry
+    document.getElementById('walkinEntryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const plate = document.getElementById('walkinPlate').value.trim();
+      const slotId = document.getElementById('walkinSlotId').value;
+
+      try {
+        const res = await API.post('/staff/entry', {
+          vehicle_plate: plate,
+          slot_id: parseInt(slotId)
+        });
+        showToast(`Walk-in Entry Recorded! Session: ${res.data.session_code}`, 'success');
+        document.getElementById('walkinEntryForm').reset();
+        loadOverviewStats();
+      } catch (err) {
+        showToast(err.message || 'Walk-in entry failed.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Vehicle Exit & Billing (Real-Time Per-Minute Calculator & Checkout)
+    // ------------------------------------------------------------------------
+    // Step 1: Preview Bill & Calculate Per-Minute Fees
+    document.getElementById('verifyExitForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('exitIdentifierInput').value.trim();
+      if (!identifier) return;
+
+      const card = document.getElementById('exitResultCard');
+      const btn = document.getElementById('previewExitBtn');
+
+      btn.disabled = true;
+      btn.innerText = 'Calculating Fees...';
+
+      try {
+        const res = await API.post('/staff/preview-exit', { session_identifier: identifier });
+        pendingExitPreview = res.data;
+        completedExitSession = null;
+
+        renderExitBillCard(pendingExitPreview, false);
+        card.style.display = 'block';
+        showToast('Bill preview calculated with real-time per-minute rates.', 'info');
+      } catch (err) {
+        card.style.display = 'none';
+        pendingExitPreview = null;
+        showToast(err.message || 'Fee calculation failed. No active session found.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🔍 Calculate Fees & Preview Bill';
+      }
+    });
+
+    function renderExitBillCard(data, isCompleted) {
+      const badge = document.getElementById('exitBillStatusBadge');
+      if (isCompleted) {
+        badge.className = 'badge badge-successful';
+        badge.innerText = 'Exit Recorded & Barrier Open';
+      } else {
+        badge.className = 'badge badge-in_progress';
+        badge.innerText = 'Active (Bill Preview)';
+      }
+
+      document.getElementById('exitTotalDue').innerText = formatCurrency(data.total_amount);
+      document.getElementById('exitSessionCode').innerText = `Session Code: ${data.session_code}`;
+      document.getElementById('exitSessionCodeVal').innerText = data.session_code;
+      document.getElementById('exitLicensePlate').innerText = data.license_plate;
+      document.getElementById('exitVehicleType').innerText = `${data.vehicle_type} ${data.make || ''} ${data.model || ''}`;
+      document.getElementById('exitFacilityName').innerText = `${data.facility_name} (${data.facility_city})`;
+      document.getElementById('exitSlotNumber').innerText = `Slot ${data.slot_number} (${data.slot_type})`;
+      document.getElementById('exitEntryTime').innerText = formatDateTime(data.entry_time);
+      document.getElementById('exitExitTime').innerText = formatDateTime(data.exit_time);
+      document.getElementById('exitDuration').innerText = `${data.duration_minutes} minutes (Elapsed)`;
+      document.getElementById('exitHourlyRate').innerText = `${formatCurrency(data.hourly_rate)} / hr`;
+      document.getElementById('exitPerMinRate').innerText = `${formatCurrency(data.per_minute_rate)} / min`;
+      document.getElementById('exitBillableMins').innerText = `${data.billable_minutes} mins (Policy: Started Minute)`;
+      document.getElementById('exitBaseFee').innerText = formatCurrency(data.base_parking_fee);
+      document.getElementById('exitTaxAmount').innerText = formatCurrency(data.tax_amount || 0);
+      document.getElementById('exitPenaltyFee').innerText = formatCurrency(data.penalty_fee || 0);
+
+      const passNotice = document.getElementById('exitPassAppliedNotice');
+      if (data.has_active_pass || (data.rate_snapshot && data.rate_snapshot.pass_applied)) {
+        passNotice.style.display = 'block';
+      } else {
+        passNotice.style.display = 'none';
+      }
+
+      const actionSec = document.getElementById('exitActionSection');
+      const payGroup = document.getElementById('exitPaymentMethodGroup');
+      const collectBtn = document.getElementById('collectAndExitBtn');
+      const unpaidBtn = document.getElementById('unpaidExitBtn');
+      const zeroBtn = document.getElementById('zeroFeeExitBtn');
+
+      if (isCompleted) {
+        actionSec.style.display = 'none';
+      } else {
+        actionSec.style.display = 'block';
+        if (data.total_amount > 0) {
+          payGroup.style.display = 'block';
+          collectBtn.style.display = 'block';
+          unpaidBtn.style.display = 'block';
+          zeroBtn.style.display = 'none';
+        } else {
+          payGroup.style.display = 'none';
+          collectBtn.style.display = 'none';
+          unpaidBtn.style.display = 'none';
+          zeroBtn.style.display = 'block';
+        }
+      }
+    }
+
+    // Direct Quick Exit
+    async function executeDirectExit() {
+      const identifier = document.getElementById('exitIdentifierInput').value.trim();
+      if (!identifier) {
+        showToast('Please enter a session code, vehicle plate, or QR token first.', 'warning');
+        return;
+      }
+      await processFinalExit(identifier, false);
+    }
+
+    // Confirm Exit with Payment Collection at Gate
+    async function confirmExitWithPayment() {
+      const identifier = document.getElementById('exitIdentifierInput').value.trim();
+      const method = document.getElementById('exitPaymentMethod').value;
+      await processFinalExit(identifier, true, method);
+    }
+
+    // Confirm Exit Without Gate Payment (Customer will pay online)
+    async function confirmExitWithoutPayment() {
+      const identifier = document.getElementById('exitIdentifierInput').value.trim();
+      await processFinalExit(identifier, false);
+    }
+
+    // Confirm Zero Fee Exit
+    async function confirmZeroFeeExit() {
+      const identifier = document.getElementById('exitIdentifierInput').value.trim();
+      await processFinalExit(identifier, false);
+    }
+
+    async function processFinalExit(identifier, collectPaymentNow = false, paymentMethod = 'cash') {
+      const card = document.getElementById('exitResultCard');
+      const collectBtn = document.getElementById('collectAndExitBtn');
+      const quickBtn = document.getElementById('calcExitBtn');
+      if (collectBtn) collectBtn.disabled = true;
+      if (quickBtn) quickBtn.disabled = true;
+
+      try {
+        const res = await API.post('/staff/exit', { session_identifier: identifier });
+        completedExitSession = res.data;
+        pendingExitPreview = null;
+
+        if (collectPaymentNow && completedExitSession.total_amount > 0 && completedExitSession.payment_status !== 'paid') {
+          try {
+            await API.post('/staff/record-payment', {
+              session_id: completedExitSession.id,
+              amount: completedExitSession.total_amount,
+              payment_method: paymentMethod
+            });
+            completedExitSession.payment_status = 'paid';
+            showToast(`Exit recorded & Payment of ${formatCurrency(completedExitSession.total_amount)} collected! Barrier opened.`, 'success');
+          } catch (payErr) {
+            showToast(`Exit recorded, but payment recording failed: ${payErr.message}`, 'warning');
+          }
+        } else {
+          showToast(`Vehicle exit recorded successfully! Barrier opened. Total Due: ${formatCurrency(completedExitSession.total_amount)}`, 'success');
+        }
+
+        renderExitBillCard(completedExitSession, true);
+        card.style.display = 'block';
+        loadOverviewStats();
+      } catch (err) {
+        showToast(err.message || 'Exit processing failed.', 'error');
+      } finally {
+        if (collectBtn) collectBtn.disabled = false;
+        if (quickBtn) quickBtn.disabled = false;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Sessions Tab
+    // ------------------------------------------------------------------------
+    async function loadStaffSessions() {
+      const status = document.getElementById('staffSessionStatusFilter').value;
+      const search = document.getElementById('staffSessionSearch').value.trim();
+      const tbody = document.querySelector('#staffSessionsTable tbody');
+      tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Loading sessions...</td></tr>';
+
+      try {
+        const res = await API.get('/staff/sessions', { status, search });
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No sessions found matching criteria.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(s => `
+          <tr>
+            <td><strong>${escapeHtml(s.session_code)}</strong></td>
+            <td>${escapeHtml(s.facility_name)} • <span class="badge badge-available">${escapeHtml(s.slot_number)}</span></td>
+            <td><strong>${escapeHtml(s.license_plate)}</strong></td>
+            <td>${escapeHtml(s.customer_name)}</td>
+            <td>${formatDateTime(s.entry_time)}</td>
+            <td>${s.exit_time ? formatDateTime(s.exit_time) : '<span class="badge badge-reserved">Parked</span>'}</td>
+            <td>${s.duration_minutes !== null ? `${s.duration_minutes} mins` : '-'}</td>
+            <td><strong>${formatCurrency(s.total_amount)}</strong></td>
+            <td><span class="badge badge-${escapeHtml(s.status)}">${escapeHtml(s.status)}</span></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Failed to load sessions.</td></tr>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Facilities & Slot Map
+    // ------------------------------------------------------------------------
+    async function loadFacilitiesForStaff() {
+      try {
+        const res = await API.get('/public/facilities');
+        const facs = res.data || [];
+        const select = document.getElementById('staffSlotFacilitySelect');
+        select.innerHTML = '<option value="">-- Choose Parking Facility --</option>' +
+          facs.map(f => `<option value="${f.id}">${f.name} (${f.city})</option>`).join('');
+      } catch (e) {}
+    }
+
+    async function loadStaffSlotMap(facilityId) {
+      const container = document.getElementById('staffSlotMapContainer');
+      if (!facilityId) {
+        container.innerHTML = '<div class="empty-state">Select a facility to inspect its live slot map.</div>';
+        return;
+      }
+      container.innerHTML = '<div class="empty-state">Loading slot map...</div>';
+
+      try {
+        const res = await API.get(`/public/facilities/${facilityId}`);
+        const fac = res.data;
+        let html = '';
+
+        fac.floors.forEach(floor => {
+          html += `
+            <div style="margin-bottom:28px;">
+              <h3 style="font-size:16px; font-weight:700; border-bottom:2px solid var(--border-color); padding-bottom:6px; margin-bottom:16px;">
+                Floor: ${floor.floor_name} (Level ${floor.floor_number})
+              </h3>
+          `;
+
+          floor.zones.forEach(zone => {
+            html += `
+              <div style="margin-bottom:20px; background:#f8fafc; border:1px solid var(--border-color); border-radius:var(--radius-md); padding:16px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+                  <span style="font-weight:700;">${zone.zone_name} (${zone.zone_type})</span>
+                  <span style="font-size:12px; color:var(--text-muted);">${zone.slots.length} slots</span>
+                </div>
+                <div class="parking-grid">
+            `;
+
+            zone.slots.forEach(slot => {
+              html += `
+                <div class="slot-box status-${slot.status}">
+                  <div class="slot-number">${slot.slot_number}</div>
+                  <div class="slot-type-label">${slot.slot_type}</div>
+                  <div class="slot-rate-label">${formatCurrency(slot.base_hourly_rate)}/hr</div>
+                  <span class="badge badge-${slot.status}" style="margin-top:6px; font-size:10px;">${slot.status}</span>
+                </div>
+              `;
+            });
+
+            html += `</div></div>`;
+          });
+          html += `</div>`;
+        });
+
+        container.innerHTML = html;
+      } catch (err) {
+        container.innerHTML = '<div class="empty-state">Failed to load slot layout.</div>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Maintenance
+    // ------------------------------------------------------------------------
+    document.getElementById('reportMaintForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const slotId = document.getElementById('maintSlotId').value;
+      const type = document.getElementById('maintIssueType').value;
+      const severity = document.getElementById('maintSeverity').value;
+      const desc = document.getElementById('maintDesc').value.trim();
+
+      try {
+        await API.post('/staff/maintenance', {
+          slot_id: parseInt(slotId),
+          issue_type: type,
+          severity,
+          description: desc
+        });
+        showToast('Maintenance issue logged! Slot marked unavailable.', 'success');
+        document.getElementById('reportMaintForm').reset();
+        loadMaintenanceRecords();
+        loadOverviewStats();
+      } catch (err) {
+        showToast(err.message || 'Failed to report maintenance.', 'error');
+      }
+    });
+
+    async function loadMaintenanceRecords() {
+      const tbody = document.querySelector('#staffMaintTable tbody');
+      try {
+        const res = await API.get('/staff/maintenance');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No maintenance issues logged.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(m => `
+          <tr>
+            <td><strong>${escapeHtml(m.slot_number)}</strong></td>
+            <td>${escapeHtml(m.facility_name)}</td>
+            <td>${escapeHtml(m.issue_type)}</td>
+            <td><span class="badge badge-${m.severity === 'critical' ? 'occupied' : 'reserved'}">${escapeHtml(m.severity)}</span></td>
+            <td><span class="badge badge-${escapeHtml(m.status)}">${escapeHtml(m.status)}</span></td>
+            <td>${formatDate(m.reported_at)}</td>
+            <td>
+              ${m.status !== 'resolved' && m.status !== 'closed' ? `
+                <button class="btn btn-success btn-sm" onclick="resolveMaint(${m.id})">Mark Resolved</button>
+              ` : '<span style="color:var(--success); font-weight:600; font-size:12px;">Resolved</span>'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load maintenance records.</td></tr>';
+      }
+    }
+
+    async function resolveMaint(id) {
+      const notes = prompt("Enter resolution notes (e.g. sensor repaired & calibrated):");
+      if (notes === null) return;
+      try {
+        await API.put(`/staff/maintenance/${id}/status`, {
+          status: 'resolved',
+          resolution_notes: notes
+        });
+        showToast('Maintenance record resolved and slot safely reopened!', 'success');
+        loadMaintenanceRecords();
+        loadOverviewStats();
+      } catch (e) {
+        showToast(e.message || 'Error resolving maintenance.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Waitlists
+    // ------------------------------------------------------------------------
+    async function loadWaitlists() {
+      const tbody = document.querySelector('#staffWaitlistTable tbody');
+      try {
+        const res = await API.get('/staff/waitlist');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No customers waiting in queue.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(w => `
+          <tr>
+            <td><strong>#${escapeHtml(w.queue_position)}</strong></td>
+            <td>${escapeHtml(w.facility_name)}</td>
+            <td>${escapeHtml(w.customer_name)}</td>
+            <td>${escapeHtml(w.customer_phone || '-')}</td>
+            <td>${escapeHtml(w.vehicle_type)}</td>
+            <td><span class="badge badge-${escapeHtml(w.status)}">${escapeHtml(w.status.toUpperCase())}</span></td>
+            <td>${formatDateTime(w.created_at)}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load waitlist.</td></tr>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Verify Parking Pass
+    // ------------------------------------------------------------------------
+    document.getElementById('verifyPassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const plate = document.getElementById('passPlateInput').value.trim();
+      const box = document.getElementById('passCheckResult');
+
+      try {
+        const res = await API.get('/staff/verify-pass', { license_plate: plate });
+        if (res.data.has_pass) {
+          const p = res.data.pass;
+          box.style.display = 'block';
+          box.style.background = '#f0fdf4';
+          box.style.border = '1px solid #86efac';
+          box.innerHTML = `
+            <h4 style="color:#065f46; font-size:16px; font-weight:700; margin-bottom:8px;">✓ Active Parking Pass Confirmed</h4>
+            <div style="font-size:13px; color:#166534;">
+              <div>Pass Code: <strong>${p.pass_code}</strong></div>
+              <div>Pass Type: <strong>${p.pass_type.toUpperCase()}</strong></div>
+              <div>Valid Until: <strong>${formatDateTime(p.valid_until)}</strong></div>
+            </div>
+          `;
+        } else {
+          box.style.display = 'block';
+          box.style.background = '#fef2f2';
+          box.style.border = '1px solid #fca5a5';
+          box.innerHTML = `
+            <h4 style="color:#991b1b; font-size:15px; font-weight:700;">✗ No Active Pass</h4>
+            <p style="font-size:13px; color:#b91c1c;">This vehicle does not have an active prepaid pass.</p>
+          `;
+        }
+      } catch (err) {
+        showToast(err.message || 'Pass check failed.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Staff Activity Logs
+    // ------------------------------------------------------------------------
+    async function loadActivityLogs() {
+      const tbody = document.querySelector('#staffActivityTable tbody');
+      try {
+        const res = await API.get('/staff/my-activity');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No staff activity recorded.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(l => `
+          <tr>
+            <td>${formatDateTime(l.created_at)}</td>
+            <td><strong>${l.action}</strong></td>
+            <td>${l.entity_type}</td>
+            <td>${l.entity_id || '-'}</td>
+            <td><code>${l.ip_address || '-'}</code></td>
+            <td style="font-size:12px; max-width:260px; overflow:hidden; text-overflow:ellipsis;">
+              ${l.details || '-'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load activity logs.</td></tr>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Profile
+    // ------------------------------------------------------------------------
+    async function loadStaffProfile() {
+      try {
+        const res = await API.get('/auth/profile');
+        const u = res.data;
+        document.getElementById('spEmail').value = u.email;
+        document.getElementById('spName').value = u.full_name;
+        document.getElementById('spEmpId').value = u.details?.employee_id || 'EMP-STAFF';
+      } catch (e) {}
+    }
+
+    document.getElementById('staffPwdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPwd = document.getElementById('spOldPwd').value;
+      const newPwd = document.getElementById('spNewPwd').value;
+      try {
+        await API.post('/auth/change-password', { old_password: oldPwd, new_password: newPwd });
+        showToast('Password changed successfully!', 'success');
+        document.getElementById('staffPwdForm').reset();
+      } catch (err) {
+        showToast(err.message || 'Failed to update password.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+erDiagram
+    audit_logs {
+        INT id PK
+        INT user_id FK
+        VARCHAR action
+        VARCHAR entity_type
+        VARCHAR entity_id
+        VARCHAR ip_address
+        JSON details
+        TIMESTAMP created_at
+    }
+    complaints {
+        INT id PK
+        INT customer_id FK
+        VARCHAR subject
+        TEXT message
+        ENUM status
+        TEXT admin_response
+        INT responded_by FK
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    customer_profiles {
+        INT id PK
+        INT user_id FK
+        VARCHAR address
+        VARCHAR emergency_contact
+        TIMESTAMP created_at
+    }
+    feedback {
+        INT id PK
+        INT session_id FK
+        INT customer_id FK
+        INT rating
+        TEXT comments
+        TINYINT is_approved
+        TIMESTAMP created_at
+    }
+    maintenance_records {
+        INT id PK
+        INT slot_id FK
+        INT reported_by FK
+        INT resolved_by FK
+        ENUM issue_type
+        ENUM severity
+        TEXT description
+        ENUM status
+        TEXT resolution_notes
+        TIMESTAMP reported_at
+        DATETIME resolved_at
+    }
+    notifications {
+        INT id PK
+        INT user_id FK
+        VARCHAR title
+        TEXT message
+        ENUM notification_type
+        VARCHAR reference_id
+        TINYINT is_read
+        TIMESTAMP created_at
+    }
+    parking_facilities {
+        INT id PK
+        VARCHAR name
+        VARCHAR code
+        VARCHAR address
+        VARCHAR city
+        VARCHAR state
+        VARCHAR postal_code
+        INT total_floors
+        VARCHAR operating_hours
+        TINYINT is_active
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    parking_floors {
+        INT id PK
+        INT facility_id FK
+        INT floor_number
+        VARCHAR floor_name
+        TINYINT is_active
+    }
+    parking_passes {
+        INT id PK
+        VARCHAR pass_code
+        INT customer_id FK
+        INT vehicle_id FK
+        INT facility_id FK
+        ENUM pass_type
+        DECIMAL price
+        DATETIME valid_from
+        DATETIME valid_until
+        ENUM status
+        ENUM payment_status
+        TIMESTAMP created_at
+    }
+    parking_sessions {
+        INT id PK
+        VARCHAR session_code
+        INT reservation_id FK
+        INT slot_id FK
+        INT vehicle_id FK
+        INT customer_id FK
+        INT entry_staff_id FK
+        INT exit_staff_id FK
+        DATETIME entry_time
+        DATETIME exit_time
+        INT duration_minutes
+        JSON billed_rate_snapshot
+        DECIMAL parking_fee
+        DECIMAL penalty_fee
+        DECIMAL total_amount
+        ENUM status
+        ENUM payment_status
+        TEXT notes
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    parking_slots {
+        INT id PK
+        INT zone_id FK
+        VARCHAR slot_number
+        ENUM slot_type
+        ENUM supported_vehicle_type
+        ENUM status
+        DECIMAL base_hourly_rate
+        TINYINT is_active
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    parking_zones {
+        INT id PK
+        INT floor_id FK
+        VARCHAR zone_name
+        ENUM zone_type
+        TINYINT is_active
+    }
+    payments {
+        INT id PK
+        VARCHAR payment_reference
+        INT session_id FK
+        INT reservation_id FK
+        INT pass_id FK
+        INT customer_id FK
+        DECIMAL amount
+        DECIMAL refunded_amount
+        VARCHAR currency
+        ENUM payment_mode
+        ENUM payment_method
+        ENUM status
+        VARCHAR gateway_transaction_id
+        JSON gateway_response
+        TINYINT is_simulated
+        DATETIME paid_at
+        TIMESTAMP created_at
+    }
+    penalties {
+        INT id PK
+        INT session_id FK
+        INT reservation_id FK
+        INT customer_id FK
+        ENUM penalty_type
+        DECIMAL amount
+        VARCHAR reason
+        ENUM status
+        INT issued_by FK
+        TIMESTAMP created_at
+        DATETIME paid_at
+    }
+    rate_rules {
+        INT id PK
+        INT facility_id FK
+        ENUM vehicle_type
+        ENUM slot_type
+        DECIMAL hourly_rate
+        INT grace_period_mins
+        DECIMAL daily_max_rate
+        DATETIME effective_from
+        DATETIME effective_to
+        TINYINT is_active
+        TIMESTAMP created_at
+    }
+    refunds {
+        INT id PK
+        VARCHAR refund_reference
+        INT payment_id FK
+        DECIMAL amount
+        VARCHAR reason
+        INT processed_by FK
+        ENUM status
+        TIMESTAMP created_at
+    }
+    reservations {
+        INT id PK
+        VARCHAR reservation_code
+        INT customer_id FK
+        INT vehicle_id FK
+        INT slot_id FK
+        DATETIME start_time
+        DATETIME end_time
+        DECIMAL estimated_amount
+        VARCHAR qr_token
+        ENUM status
+        VARCHAR cancellation_reason
+        DATETIME cancelled_at
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    schema_migrations {
+        INT id PK
+        VARCHAR migration_name
+        INT batch
+        TIMESTAMP applied_at
+    }
+    staff_profiles {
+        INT id PK
+        INT user_id FK
+        VARCHAR employee_id
+        VARCHAR designation
+        ENUM shift
+        TIMESTAMP created_at
+    }
+    system_settings {
+        INT id PK
+        VARCHAR setting_key
+        VARCHAR setting_value
+        VARCHAR description
+        INT updated_by FK
+        TIMESTAMP updated_at
+    }
+    users {
+        INT id PK
+        ENUM role
+        VARCHAR email
+        VARCHAR password_hash
+        VARCHAR full_name
+        VARCHAR phone
+        TINYINT is_active
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    vehicles {
+        INT id PK
+        INT customer_id FK
+        VARCHAR license_plate
+        ENUM vehicle_type
+        VARCHAR make
+        VARCHAR model
+        VARCHAR color
+        TINYINT is_default
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    waitlists {
+        INT id PK
+        INT facility_id FK
+        INT customer_id FK
+        ENUM vehicle_type
+        ENUM preferred_slot_type
+        INT queue_position
+        ENUM status
+        INT offered_slot_id FK
+        DATETIME offer_expires_at
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    users ||--o{ audit_logs : "user_id"
+    users ||--|{ complaints : "customer_id"
+    users ||--o{ complaints : "responded_by"
+    users ||--|| customer_profiles : "user_id"
+    users ||--|{ feedback : "customer_id"
+    parking_sessions ||--|| feedback : "session_id"
+    users ||--|{ maintenance_records : "reported_by"
+    users ||--o{ maintenance_records : "resolved_by"
+    parking_slots ||--|{ maintenance_records : "slot_id"
+    users ||--|{ notifications : "user_id"
+    parking_facilities ||--|{ parking_floors : "facility_id"
+    users ||--|{ parking_passes : "customer_id"
+    parking_facilities ||--o{ parking_passes : "facility_id"
+    vehicles ||--|{ parking_passes : "vehicle_id"
+    users ||--|{ parking_sessions : "customer_id"
+    users ||--o{ parking_sessions : "entry_staff_id"
+    users ||--o{ parking_sessions : "exit_staff_id"
+    reservations ||--o{ parking_sessions : "reservation_id"
+    parking_slots ||--|{ parking_sessions : "slot_id"
+    vehicles ||--|{ parking_sessions : "vehicle_id"
+    parking_zones ||--|{ parking_slots : "zone_id"
+    parking_floors ||--|{ parking_zones : "floor_id"
+    users ||--|{ payments : "customer_id"
+    parking_passes ||--o{ payments : "pass_id"
+    reservations ||--o{ payments : "reservation_id"
+    parking_sessions ||--o{ payments : "session_id"
+    users ||--|{ penalties : "customer_id"
+    users ||--o{ penalties : "issued_by"
+    reservations ||--o{ penalties : "reservation_id"
+    parking_sessions ||--o{ penalties : "session_id"
+    parking_facilities ||--o{ rate_rules : "facility_id"
+    payments ||--|{ refunds : "payment_id"
+    users ||--|{ refunds : "processed_by"
+    users ||--|{ reservations : "customer_id"
+    parking_slots ||--|{ reservations : "slot_id"
+    vehicles ||--|{ reservations : "vehicle_id"
+    users ||--|| staff_profiles : "user_id"
+    users ||--o{ system_settings : "updated_by"
+    users ||--|{ vehicles : "customer_id"
+    users ||--|{ waitlists : "customer_id"
+    parking_facilities ||--|{ waitlists : "facility_id"
+    parking_slots ||--o{ waitlists : "offered_slot_id"

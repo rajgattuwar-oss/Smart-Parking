@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark — System Administrator Portal</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <script src="/js/chart.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Admin Sidebar -->
+    <aside class="sidebar" style="background-color:#0b1120;">
+      <div class="sidebar-header">
+        <div class="logo-badge" style="background:linear-gradient(135deg, #ef4444, #f59e0b);">A</div>
+        <div>
+          <div class="logo-text">SmartPark</div>
+          <div class="logo-role" style="color:#f87171;">System Admin</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="switchAdminTab('dashboard')">
+          <span class="nav-icon">📊</span> Executive Analytics
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('users')">
+          <span class="nav-icon">👥</span> User Management
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('facilities')">
+          <span class="nav-icon">🏢</span> Facilities & Slots
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('pricing')">
+          <span class="nav-icon">💲</span> Pricing & Rate Rules
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('reservations')">
+          <span class="nav-icon">🎫</span> Reservations Oversight
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('payments')">
+          <span class="nav-icon">💳</span> Payments & Refunds
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('feedback')">
+          <span class="nav-icon">⭐</span> Feedback Moderation
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('penalties')">
+          <span class="nav-icon">⚖️</span> Penalty Records
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('complaints')">
+          <span class="nav-icon">💬</span> Support Complaints
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('audit')">
+          <span class="nav-icon">📜</span> System Audit Logs
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('settings')">
+          <span class="nav-icon">⚙️</span> System Settings
+        </a>
+        <a class="nav-item" onclick="switchAdminTab('reports')">
+          <span class="nav-icon">📥</span> Export Reports
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-summary">
+          <div class="user-avatar" style="background:#7f1d1d; color:#fca5a5;">A</div>
+          <div style="overflow:hidden;">
+            <div id="adminName" style="font-weight:600; font-size:14px; white-space:nowrap; text-overflow:ellipsis;">Administrator</div>
+            <div id="adminEmail" style="font-size:11px; color:#94a3b8;">Full System Access</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="Auth.logout()" style="width:100%; color:#f87171; border-color:#334155;">
+          🚪 Log Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Container -->
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <h1 class="page-title" id="adminPageTitle">Executive Dashboard & Analytics</h1>
+        <div class="top-actions">
+          <button class="btn btn-outline btn-sm" onclick="switchAdminTab('facilities')">+ Add Facility</button>
+          <button class="btn btn-outline btn-sm" onclick="openStaffModal()">+ Add Staff Account</button>
+          <button class="btn btn-primary btn-sm" onclick="loadDashboard()">↻ Refresh Live Data</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- TAB 1: EXECUTIVE ANALYTICS -->
+        <section id="tab-dashboard" class="admin-tab-pane">
+          <!-- KPI Summary Grid -->
+          <div class="dashboard-grid">
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Total Revenue</div>
+                <div class="kpi-value" id="kpiTotalRevenue">INR 0.00</div>
+                <div class="kpi-subtitle">Today: <span id="kpiTodayRevenue">INR 0.00</span></div>
+              </div>
+              <div class="kpi-icon icon-green">₹</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Slot Occupancy</div>
+                <div class="kpi-value" id="kpiOccupancyPct">0%</div>
+                <div class="kpi-subtitle"><span id="kpiOccupiedSlots">0</span> of <span id="kpiTotalSlots">0</span> slots occupied</div>
+              </div>
+              <div class="kpi-icon icon-blue">🅿️</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Total Customers</div>
+                <div class="kpi-value" id="kpiTotalCustomers">0</div>
+                <div class="kpi-subtitle">Staff: <span id="kpiTotalStaff">0</span></div>
+              </div>
+              <div class="kpi-icon icon-purple">👥</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Total Bookings</div>
+                <div class="kpi-value" id="kpiTotalReservations">0</div>
+                <div class="kpi-subtitle">Active Sessions: <span id="kpiActiveSessions">0</span></div>
+              </div>
+              <div class="kpi-icon icon-amber">🎫</div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:24px; margin-bottom:28px;">
+            <div class="content-card" style="margin-bottom:0;">
+              <div class="card-header"><h3 class="card-title">Daily Revenue Trend (Last 14 Days)</h3></div>
+              <div class="card-body">
+                <canvas id="revenueChart" height="110"></canvas>
+              </div>
+            </div>
+
+            <div class="content-card" style="margin-bottom:0;">
+              <div class="card-header"><h3 class="card-title">Vehicle Type Distribution</h3></div>
+              <div class="card-body">
+                <canvas id="vehicleTypeChart" height="220"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Facility Comparison Table -->
+          <div class="content-card">
+            <div class="card-header"><h3 class="card-title">Facility Performance & Occupancy Matrix</h3></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="facilityCompTable">
+                  <thead>
+                    <tr>
+                      <th>Facility</th>
+                      <th>City</th>
+                      <th>Total Slots</th>
+                      <th>Occupied</th>
+                      <th>Occupancy Rate</th>
+                      <th>Completed Sessions</th>
+                      <th>Total Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading facility metrics...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: USER MANAGEMENT -->
+        <section id="tab-users" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">User Accounts Administration</h2>
+              <div style="display:flex; gap:10px;">
+                <select id="userRoleFilter" class="form-control" style="width:160px;" onchange="loadUsers()">
+                  <option value="">All Roles</option>
+                  <option value="customer">Customers</option>
+                  <option value="staff">Staff Members</option>
+                  <option value="admin">Administrators</option>
+                </select>
+                <input type="text" id="userSearchInput" class="form-control" placeholder="Search name or email..." style="width:220px;" oninput="loadUsers()">
+                <button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Create Staff</button>
+              </div>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="usersTable">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Phone</th>
+                      <th>Employee / Profile</th>
+                      <th>Status</th>
+                      <th>Joined</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="8" class="empty-state">Loading users...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: FACILITIES & SLOTS -->
+        <section id="tab-facilities" class="admin-tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <!-- Create Facility Form -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Add Parking Facility</h2></div>
+              <div class="card-body">
+                <form id="createFacilityForm">
+                  <div class="form-group">
+                    <label class="form-label" for="facName">Facility Name *</label>
+                    <input type="text" id="facName" class="form-control" placeholder="e.g. Airport Terminal South" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="facCode">Unique Facility Code *</label>
+                    <input type="text" id="facCode" class="form-control" placeholder="FAC-AIRPORT-01" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="facAddress">Address *</label>
+                    <input type="text" id="facAddress" class="form-control" placeholder="Street & Landmark" required>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label" for="facCity">City *</label>
+                      <input type="text" id="facCity" class="form-control" placeholder="City" required>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="facFloors">Total Floors</label>
+                      <input type="number" id="facFloors" class="form-control" min="1" max="20" value="2">
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Create Parking Facility</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Facilities List -->
+            <div class="content-card">
+              <div class="card-header">
+                <h2 class="card-title">Configured Facilities</h2>
+                <button class="btn btn-outline btn-sm" onclick="openAddSlotModal()">+ Add Slot to Facility</button>
+              </div>
+              <div class="card-body" id="facilitiesAdminContainer">
+                <div class="empty-state">Loading facilities...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: PRICING & RATE RULES -->
+        <section id="tab-pricing" class="admin-tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <!-- Add Rate Rule Form -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Create Rate Rule</h2></div>
+              <div class="card-body">
+                <form id="createRateForm">
+                  <div class="form-group">
+                    <label class="form-label" for="rateFacility">Facility Scope</label>
+                    <select id="rateFacility" class="form-control">
+                      <option value="">Global Default (All Facilities)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rateVehicleType">Vehicle Type *</label>
+                    <select id="rateVehicleType" class="form-control" required>
+                      <option value="four_wheeler">Four-Wheeler</option>
+                      <option value="two_wheeler">Two-Wheeler</option>
+                      <option value="ev">Electric Vehicle (EV)</option>
+                      <option value="heavy_vehicle">Heavy Vehicle</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rateSlotType">Slot Type *</label>
+                    <select id="rateSlotType" class="form-control" required>
+                      <option value="standard">Standard</option>
+                      <option value="compact">Compact</option>
+                      <option value="large">Large</option>
+                      <option value="ev_charging">EV Charging</option>
+                      <option value="vip">VIP Reserved</option>
+                      <option value="handicapped">Accessible</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label" for="rateHourly">Hourly Rate (INR) *</label>
+                      <input type="number" id="rateHourly" class="form-control" step="0.5" value="40.00" required>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="rateGrace">Grace Period (Mins)</label>
+                      <input type="number" id="rateGrace" class="form-control" value="15">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="rateDailyMax">Daily Cap / Max (INR)</label>
+                    <input type="number" id="rateDailyMax" class="form-control" step="1" placeholder="e.g. 400.00">
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Add Pricing Rule</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Rate Rules Table -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Active Rate Rules Matrix</h2></div>
+              <div class="card-body" style="padding:0;">
+                <div class="table-responsive">
+                  <table class="table" id="ratesTable">
+                    <thead>
+                      <tr>
+                        <th>Facility</th>
+                        <th>Vehicle</th>
+                        <th>Slot Type</th>
+                        <th>Hourly Rate</th>
+                        <th>Grace Period</th>
+                        <th>Daily Max</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody><tr><td colspan="8" class="empty-state">Loading rates...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: RESERVATIONS OVERSIGHT -->
+        <section id="tab-reservations" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">All System Reservations</h2>
+              <div style="display:flex; gap:10px;">
+                <select id="adminResFilter" class="form-control" style="width:160px;" onchange="loadAdminReservations()">
+                  <option value="all">All Statuses</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="active">Active</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                  <option value="expired">Expired</option>
+                </select>
+                <input type="text" id="adminResSearch" class="form-control" placeholder="Search code, plate..." style="width:200px;" oninput="loadAdminReservations()">
+              </div>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="adminReservationsTable">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Customer</th>
+                      <th>Vehicle</th>
+                      <th>Facility & Slot</th>
+                      <th>Start Time</th>
+                      <th>End Time</th>
+                      <th>Est. Fee</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="8" class="empty-state">Loading reservations...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: PAYMENTS & REFUNDS -->
+        <section id="tab-payments" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header"><h2 class="card-title">Financial Transactions & Refund Management</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="adminPaymentsTable">
+                  <thead>
+                    <tr>
+                      <th>Payment Reference</th>
+                      <th>Customer</th>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Mode</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="8" class="empty-state">Loading payments...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: FEEDBACK MODERATION -->
+        <section id="tab-feedback" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header"><h2 class="card-title">Customer Feedback Moderation</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="adminFeedbackTable">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>Facility</th>
+                      <th>Session</th>
+                      <th>Rating</th>
+                      <th>Comments</th>
+                      <th>Approved</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading feedback...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: PENALTIES -->
+        <section id="tab-penalties" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header"><h2 class="card-title">Assessed Parking Penalties</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="adminPenaltiesTable">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>Session</th>
+                      <th>Penalty Type</th>
+                      <th>Amount</th>
+                      <th>Reason</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading penalties...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: COMPLAINTS -->
+        <section id="tab-complaints" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header"><h2 class="card-title">Support Complaints & Grievances</h2></div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="adminComplaintsTable">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>Subject</th>
+                      <th>Message</th>
+                      <th>Status</th>
+                      <th>Admin Response</th>
+                      <th>Date</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading complaints...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 10: AUDIT LOGS -->
+        <section id="tab-audit" class="admin-tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">System-Wide Immutable Audit Trail</h2>
+              <div style="display:flex; gap:10px;">
+                <input type="text" id="auditActionFilter" class="form-control" placeholder="Filter by action..." style="width:200px;" oninput="loadAuditLogs()">
+              </div>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="adminAuditTable">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>User</th>
+                      <th>Role</th>
+                      <th>Action</th>
+                      <th>Entity</th>
+                      <th>IP</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="7" class="empty-state">Loading audit logs...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 11: SETTINGS -->
+        <section id="tab-settings" class="admin-tab-pane" style="display:none;">
+          <div class="content-card" style="max-width:700px;">
+            <div class="card-header"><h2 class="card-title">System Policy & Threshold Settings</h2></div>
+            <div class="card-body" id="systemSettingsContainer">
+              <div class="empty-state">Loading system settings...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 12: EXPORT REPORTS -->
+        <section id="tab-reports" class="admin-tab-pane" style="display:none;">
+          <div class="content-card" style="max-width:800px;">
+            <div class="card-header"><h2 class="card-title">Download Production CSV Reports</h2></div>
+            <div class="card-body">
+              <p style="color:var(--text-muted); font-size:14px; margin-bottom:24px;">
+                Export verified database records directly into CSV spreadsheets for reporting, audits, and presentations.
+              </p>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+                <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:20px; text-align:center;">
+                  <h4 style="font-weight:700; margin-bottom:8px;">Financial Revenue</h4>
+                  <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">All payments, references, payment modes, amounts, and statuses.</p>
+                  <a href="/api/admin/export/revenue" class="btn btn-primary btn-sm" download>Download Revenue CSV</a>
+                </div>
+                <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:20px; text-align:center;">
+                  <h4 style="font-weight:700; margin-bottom:8px;">Facility Occupancy</h4>
+                  <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">Slot breakdown across facilities: available, occupied, reserved, maintenance.</p>
+                  <a href="/api/admin/export/occupancy" class="btn btn-primary btn-sm" download>Download Occupancy CSV</a>
+                </div>
+                <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:20px; text-align:center;">
+                  <h4 style="font-weight:700; margin-bottom:8px;">Reservations Master</h4>
+                  <p style="font-size:12px; color:var(--text-muted); margin-bottom:16px;">Full reservation records with vehicle plates, slot IDs, time windows.</p>
+                  <a href="/api/admin/export/reservations" class="btn btn-primary btn-sm" download>Download Reservations CSV</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Create Staff Account -->
+  <div class="modal-overlay" id="staffModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Staff Account</h3>
+        <button class="modal-close" onclick="closeModal('staffModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="createStaffForm">
+          <div class="form-group">
+            <label class="form-label" for="stName">Full Name *</label>
+            <input type="text" id="stName" class="form-control" placeholder="e.g. Ramesh Patel" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="stEmail">Staff Email *</label>
+              <input type="email" id="stEmail" class="form-control" placeholder="staff@smartpark.com" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stEmpId">Employee ID *</label>
+              <input type="text" id="stEmpId" class="form-control" placeholder="EMP-SP-002" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="stDesignation">Designation</label>
+              <input type="text" id="stDesignation" class="form-control" value="Parking Operations Attendant">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stShift">Shift</label>
+              <select id="stShift" class="form-control">
+                <option value="flexible">Flexible</option>
+                <option value="morning">Morning</option>
+                <option value="afternoon">Afternoon</option>
+                <option value="night">Night</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stPassword">Password * (min 6 chars)</label>
+            <input type="password" id="stPassword" class="form-control" required minlength="6">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Create Staff Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Slot to Facility -->
+  <div class="modal-overlay" id="addSlotModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Parking Slot</h3>
+        <button class="modal-close" onclick="closeModal('addSlotModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="createSlotForm">
+          <div class="form-group">
+            <label class="form-label" for="slotZoneId">Zone ID *</label>
+            <input type="number" id="slotZoneId" class="form-control" placeholder="Zone ID (e.g. 1)" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="slotNumber">Slot Number *</label>
+            <input type="text" id="slotNumber" class="form-control" placeholder="e.g. A-09" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="slotType">Slot Type</label>
+              <select id="slotType" class="form-control">
+                <option value="standard">Standard</option>
+                <option value="compact">Compact</option>
+                <option value="large">Large</option>
+                <option value="ev_charging">EV Charging</option>
+                <option value="vip">VIP</option>
+                <option value="handicapped">Accessible</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="slotVehicleType">Vehicle Compatibility</label>
+              <select id="slotVehicleType" class="form-control">
+                <option value="four_wheeler">Four-Wheeler</option>
+                <option value="two_wheeler">Two-Wheeler</option>
+                <option value="ev">EV</option>
+                <option value="heavy_vehicle">Heavy Vehicle</option>
+                <option value="any">Any</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="slotHourlyRate">Base Hourly Rate (INR)</label>
+            <input type="number" id="slotHourlyRate" class="form-control" value="40.00" step="1">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Create Parking Slot</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    if (!Auth.requireRole('admin')) {
+      // redirected
+    }
+
+    let revenueChartInstance = null;
+    let vehicleChartInstance = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const user = Auth.getUser();
+      if (user) {
+        document.getElementById('adminName').innerText = user.full_name;
+        document.getElementById('adminEmail').innerText = user.email;
+      }
+      loadDashboard();
+      loadFacilitiesDropdowns();
+    });
+
+    function switchAdminTab(tabId) {
+      document.querySelectorAll('.admin-tab-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.style.display = 'block';
+
+      event?.currentTarget?.classList?.add('active');
+
+      const titles = {
+        'dashboard': 'Executive Analytics & Live KPIs',
+        'users': 'User Accounts Management',
+        'facilities': 'Facilities & Slots Management',
+        'pricing': 'Pricing Rules Matrix',
+        'reservations': 'All Reservations Oversight',
+        'payments': 'Payments & Refunds Management',
+        'feedback': 'Feedback Moderation',
+        'penalties': 'Assessed Penalty Records',
+        'complaints': 'Customer Support Complaints',
+        'audit': 'Immutable Audit Logs',
+        'settings': 'Platform Policy Settings',
+        'reports': 'Production CSV Reports'
+      };
+      document.getElementById('adminPageTitle').innerText = titles[tabId] || 'Admin Portal';
+
+      if (tabId === 'dashboard') loadDashboard();
+      else if (tabId === 'users') loadUsers();
+      else if (tabId === 'facilities') loadFacilitiesAdmin();
+      else if (tabId === 'pricing') loadPricingRules();
+      else if (tabId === 'reservations') loadAdminReservations();
+      else if (tabId === 'payments') loadAdminPayments();
+      else if (tabId === 'feedback') loadAdminFeedback();
+      else if (tabId === 'penalties') loadAdminPenalties();
+      else if (tabId === 'complaints') loadAdminComplaints();
+      else if (tabId === 'audit') loadAuditLogs();
+      else if (tabId === 'settings') loadSettings();
+    }
+
+    // ------------------------------------------------------------------------
+    // Dashboard & Chart.js Analytics
+    // ------------------------------------------------------------------------
+    async function loadDashboard() {
+      try {
+        const [statsRes, chartsRes] = await Promise.all([
+          API.get('/admin/dashboard/stats'),
+          API.get('/admin/dashboard/charts')
+        ]);
+
+        const s = statsRes.data;
+        document.getElementById('kpiTotalRevenue').innerText = formatCurrency(s.revenue.total);
+        document.getElementById('kpiTodayRevenue').innerText = formatCurrency(s.revenue.today);
+        document.getElementById('kpiOccupancyPct').innerText = `${s.slots.occupancy_percentage}%`;
+        document.getElementById('kpiOccupiedSlots').innerText = s.slots.occupied;
+        document.getElementById('kpiTotalSlots').innerText = s.slots.total;
+        document.getElementById('kpiTotalCustomers').innerText = s.users.customers;
+        document.getElementById('kpiTotalStaff').innerText = s.users.staff;
+        document.getElementById('kpiTotalReservations').innerText = s.reservations.total;
+        document.getElementById('kpiActiveSessions').innerText = s.sessions.active;
+
+        // Render Charts
+        const c = chartsRes.data;
+        renderRevenueChart(c.revenue_series || []);
+        renderVehicleChart(c.vehicle_types || []);
+        renderFacilityComparison(c.facility_comparison || []);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderRevenueChart(series) {
+      const ctx = document.getElementById('revenueChart').getContext('2d');
+      if (revenueChartInstance) revenueChartInstance.destroy();
+
+      const labels = series.map(d => d.date);
+      const data = series.map(d => d.amount);
+
+      revenueChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Today'],
+          datasets: [{
+            label: 'Revenue (INR)',
+            data: data.length ? data : [0],
+            backgroundColor: '#2563eb',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => '₹' + v } }
+          }
+        }
+      });
+    }
+
+    function renderVehicleChart(dist) {
+      const ctx = document.getElementById('vehicleTypeChart').getContext('2d');
+      if (vehicleChartInstance) vehicleChartInstance.destroy();
+
+      const labels = dist.map(d => d.vehicle_type.replace('_', ' ').toUpperCase());
+      const data = dist.map(d => d.count);
+
+      vehicleChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels.length ? labels : ['No Vehicles Registered'],
+          datasets: [{
+            data: data.length ? data : [1],
+            backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#94a3b8']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function renderFacilityComparison(comp) {
+      const tbody = document.querySelector('#facilityCompTable tbody');
+      if (!comp.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No active facilities.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = comp.map(f => `
+        <tr>
+          <td><strong>${f.name}</strong></td>
+          <td>${f.city}</td>
+          <td>${f.total_slots}</td>
+          <td>${f.occupied_slots}</td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-weight:700;">${f.occupancy_percentage}%</span>
+              <div style="flex-grow:1; background:#e2e8f0; height:6px; border-radius:3px; overflow:hidden;">
+                <div style="background:var(--primary); height:100%; width:${f.occupancy_percentage}%;"></div>
+              </div>
+            </div>
+          </td>
+          <td>${f.total_sessions}</td>
+          <td><strong>${formatCurrency(f.total_revenue)}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    // ------------------------------------------------------------------------
+    // User Management
+    // ------------------------------------------------------------------------
+    async function loadUsers() {
+      const role = document.getElementById('userRoleFilter').value;
+      const search = document.getElementById('userSearchInput').value.trim();
+      const tbody = document.querySelector('#usersTable tbody');
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading users...</td></tr>';
+
+      try {
+        const res = await API.get('/admin/users', { role, search });
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No users matching search.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(u => `
+          <tr>
+            <td><strong>${escapeHtml(u.full_name)}</strong></td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><span class="badge badge-${escapeHtml(u.role === 'admin' ? 'occupied' : (u.role === 'staff' ? 'custom' : 'available'))}">${escapeHtml(u.role.toUpperCase())}</span></td>
+            <td>${escapeHtml(u.phone || '-')}</td>
+            <td>${escapeHtml(u.employee_id ? `${u.employee_id} (${u.designation || 'Staff'})` : (u.address || '-'))}</td>
+            <td><span class="badge badge-${u.is_active ? 'available' : 'occupied'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+            <td>${formatDate(u.created_at)}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id}, ${!u.is_active})">
+                ${u.is_active ? 'Deactivate' : 'Activate'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Failed to load users.</td></tr>';
+      }
+    }
+
+    async function toggleUser(id, active) {
+      try {
+        await API.put(`/admin/users/${id}/status`, { is_active: active });
+        showToast(`User status updated to ${active ? 'Active' : 'Inactive'}.`, 'success');
+        loadUsers();
+      } catch (e) {
+        showToast(e.message || 'Cannot change status.', 'error');
+      }
+    }
+
+    function openStaffModal() { openModal('staffModal'); }
+    function openAddSlotModal() { openModal('addSlotModal'); }
+
+    document.getElementById('createStaffForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('stName').value.trim();
+      const email = document.getElementById('stEmail').value.trim();
+      const empId = document.getElementById('stEmpId').value.trim();
+      const designation = document.getElementById('stDesignation').value.trim();
+      const shift = document.getElementById('stShift').value;
+      const pwd = document.getElementById('stPassword').value;
+
+      try {
+        await API.post('/admin/staff', {
+          full_name: name,
+          email,
+          employee_id: empId,
+          designation,
+          shift,
+          password: pwd
+        });
+        showToast('Staff account created successfully!', 'success');
+        closeModal('staffModal');
+        document.getElementById('createStaffForm').reset();
+        loadUsers();
+      } catch (err) {
+        showToast(err.message || 'Failed to create staff.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Facilities & Slots
+    // ------------------------------------------------------------------------
+    async function loadFacilitiesDropdowns() {
+      try {
+        const res = await API.get('/public/facilities');
+        const facs = res.data || [];
+        const rf = document.getElementById('rateFacility');
+        if (rf) {
+          rf.innerHTML = '<option value="">Global Default (All Facilities)</option>' +
+            facs.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function loadFacilitiesAdmin() {
+      const container = document.getElementById('facilitiesAdminContainer');
+      try {
+        const res = await API.get('/public/facilities');
+        const rows = res.data || [];
+        if (!rows.length) {
+          container.innerHTML = '<div class="empty-state">No facilities configured.</div>';
+          return;
+        }
+        container.innerHTML = rows.map(f => `
+          <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:18px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h4 style="font-size:16px; font-weight:700;">${f.name} (Code: ${f.code})</h4>
+                <div style="font-size:12px; color:var(--text-muted);">📍 ${f.address}, ${f.city} • Floors: ${f.total_floors} • Operating: ${f.operating_hours || '24/7'}</div>
+              </div>
+              <span class="badge badge-${f.is_active ? 'available' : 'occupied'}">${f.is_active ? 'Operating' : 'Disabled'}</span>
+            </div>
+            <div style="display:flex; gap:16px; margin-top:14px; font-size:13px;">
+              <div>Total Slots: <strong>${f.total_slots || 0}</strong></div>
+              <div>Available: <strong style="color:var(--success);">${f.available_slots || 0}</strong></div>
+              <div>Occupancy: <strong>${f.occupancy_percentage}%</strong></div>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state">Failed to load facilities.</div>';
+      }
+    }
+
+    document.getElementById('createFacilityForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('facName').value.trim();
+      const code = document.getElementById('facCode').value.trim();
+      const addr = document.getElementById('facAddress').value.trim();
+      const city = document.getElementById('facCity').value.trim();
+      const floors = document.getElementById('facFloors').value;
+
+      try {
+        await API.post('/admin/facilities', {
+          name, code, address: addr, city, total_floors: parseInt(floors)
+        });
+        showToast('Facility created successfully with auto-generated floors!', 'success');
+        document.getElementById('createFacilityForm').reset();
+        loadFacilitiesAdmin();
+        loadFacilitiesDropdowns();
+      } catch (err) {
+        showToast(err.message || 'Failed to create facility.', 'error');
+      }
+    });
+
+    document.getElementById('createSlotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const zoneId = document.getElementById('slotZoneId').value;
+      const slotNo = document.getElementById('slotNumber').value.trim();
+      const slotType = document.getElementById('slotType').value;
+      const vType = document.getElementById('slotVehicleType').value;
+      const rate = document.getElementById('slotHourlyRate').value;
+
+      try {
+        await API.post('/admin/slots', {
+          zone_id: parseInt(zoneId),
+          slot_number: slotNo,
+          slot_type: slotType,
+          supported_vehicle_type: vType,
+          base_hourly_rate: parseFloat(rate)
+        });
+        showToast('Slot created successfully!', 'success');
+        closeModal('addSlotModal');
+        document.getElementById('createSlotForm').reset();
+        loadFacilitiesAdmin();
+      } catch (err) {
+        showToast(err.message || 'Failed to add slot.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Pricing & Rate Rules
+    // ------------------------------------------------------------------------
+    async function loadPricingRules() {
+      const tbody = document.querySelector('#ratesTable tbody');
+      try {
+        const res = await API.get('/admin/rates');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No rate rules found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${r.facility_name ? escapeHtml(r.facility_name) : '<strong>Global (All)</strong>'}</td>
+            <td><span class="badge badge-custom">${escapeHtml(r.vehicle_type)}</span></td>
+            <td>${escapeHtml(r.slot_type)}</td>
+            <td><strong>${formatCurrency(r.hourly_rate)}</strong></td>
+            <td>${r.grace_period_mins} mins</td>
+            <td>${r.daily_max_rate ? formatCurrency(r.daily_max_rate) : 'No Cap'}</td>
+            <td><span class="badge badge-${r.is_active ? 'available' : 'occupied'}">${r.is_active ? 'Active' : 'Inactive'}</span></td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="toggleRateActive(${r.id}, ${!r.is_active})">
+                ${r.is_active ? 'Deactivate' : 'Activate'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Failed to load rates.</td></tr>';
+      }
+    }
+
+    async function toggleRateActive(id, active) {
+      try {
+        await API.put(`/admin/rates/${id}`, { is_active: active });
+        showToast('Rate rule updated.', 'success');
+        loadPricingRules();
+      } catch (e) {
+        showToast(e.message || 'Failed to update rate.', 'error');
+      }
+    }
+
+    document.getElementById('createRateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const facId = document.getElementById('rateFacility').value;
+      const vtype = document.getElementById('rateVehicleType').value;
+      const stype = document.getElementById('rateSlotType').value;
+      const hourly = document.getElementById('rateHourly').value;
+      const grace = document.getElementById('rateGrace').value;
+      const dmax = document.getElementById('rateDailyMax').value;
+
+      try {
+        await API.post('/admin/rates', {
+          facility_id: facId ? parseInt(facId) : null,
+          vehicle_type: vtype,
+          slot_type: stype,
+          hourly_rate: parseFloat(hourly),
+          grace_period_mins: parseInt(grace),
+          daily_max_rate: dmax ? parseFloat(dmax) : null
+        });
+        showToast('Pricing rule created!', 'success');
+        document.getElementById('createRateForm').reset();
+        loadPricingRules();
+      } catch (err) {
+        showToast(err.message || 'Failed to add rule.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Reservations Oversight
+    // ------------------------------------------------------------------------
+    async function loadAdminReservations() {
+      const status = document.getElementById('adminResFilter').value;
+      const search = document.getElementById('adminResSearch').value.trim();
+      const tbody = document.querySelector('#adminReservationsTable tbody');
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading reservations...</td></tr>';
+
+      try {
+        const res = await API.get('/admin/reservations', { status, search });
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No reservations found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.reservation_code)}</strong></td>
+            <td>${escapeHtml(r.customer_name)}</td>
+            <td>${escapeHtml(r.license_plate)}</td>
+            <td>${escapeHtml(r.facility_name)} • ${escapeHtml(r.slot_number)}</td>
+            <td>${formatDateTime(r.start_time)}</td>
+            <td>${formatDateTime(r.end_time)}</td>
+            <td><strong>${formatCurrency(r.estimated_amount)}</strong></td>
+            <td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Failed to load reservations.</td></tr>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Payments & Refunds
+    // ------------------------------------------------------------------------
+    async function loadAdminPayments() {
+      const tbody = document.querySelector('#adminPaymentsTable tbody');
+      try {
+        const res = await API.get('/admin/payments');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No payments recorded.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(p => `
+          <tr>
+            <td><strong>${escapeHtml(p.payment_reference)}</strong></td>
+            <td>${escapeHtml(p.customer_name)}</td>
+            <td><strong>${formatCurrency(p.amount)}</strong></td>
+            <td>${escapeHtml(p.payment_method.toUpperCase())}</td>
+            <td><span class="badge badge-custom">${p.is_simulated ? 'SIMULATED' : 'GATEWAY'}</span></td>
+            <td>${formatDateTime(p.created_at)}</td>
+            <td><span class="badge badge-${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
+            <td>
+              ${p.status === 'successful' || p.status === 'partially_refunded' ? `
+                <button class="btn btn-danger btn-sm" onclick="processRefundPrompt(${p.id}, ${p.amount}, ${p.refunded_amount || 0})">Refund</button>
+              ` : (p.status === 'refunded' ? '<span style="color:var(--danger); font-size:12px; font-weight:600;">Refunded</span>' : '-')}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Failed to load payments.</td></tr>';
+      }
+    }
+
+    async function processRefundPrompt(id, originalAmount, alreadyRefunded) {
+      const remaining = originalAmount - (alreadyRefunded || 0);
+      const amtStr = prompt(`Enter refund amount in INR (Max remaining: INR ${remaining.toFixed(2)}):`, remaining.toFixed(2));
+      if (!amtStr) return;
+      const refundAmount = parseFloat(amtStr);
+      if (isNaN(refundAmount) || refundAmount <= 0 || refundAmount > remaining) {
+        showToast('Invalid refund amount entered.', 'warning');
+        return;
+      }
+      const reason = prompt("Enter reason for refund:", "Administrative adjustment");
+      if (!reason) return;
+      try {
+        await API.post(`/admin/payments/${id}/refund`, { amount: refundAmount, reason });
+        showToast('Refund processed successfully!', 'success');
+        loadAdminPayments();
+        loadDashboard();
+      } catch (e) {
+        showToast(e.message || 'Refund error.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Feedback Moderation
+    // ------------------------------------------------------------------------
+    async function loadAdminFeedback() {
+      const tbody = document.querySelector('#adminFeedbackTable tbody');
+      try {
+        const res = await API.get('/admin/feedback');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No feedback submitted yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(f => `
+          <tr>
+            <td>${f.customer_name}</td>
+            <td>${f.facility_name}</td>
+            <td>${f.session_code}</td>
+            <td><span style="color:#f59e0b; font-weight:700;">${'★'.repeat(f.rating)}</span></td>
+            <td>"${f.comments || '-'}"</td>
+            <td><span class="badge badge-${f.is_approved ? 'available' : 'occupied'}">${f.is_approved ? 'Approved' : 'Hidden'}</span></td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="moderateFeedback(${f.id}, ${!f.is_approved})">
+                ${f.is_approved ? 'Hide' : 'Approve'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load feedback.</td></tr>';
+      }
+    }
+
+    async function moderateFeedback(id, approve) {
+      try {
+        await API.put(`/admin/feedback/${id}/moderation`, { is_approved: approve });
+        showToast('Feedback moderation state updated.', 'success');
+        loadAdminFeedback();
+      } catch (e) {
+        showToast(e.message || 'Failed to moderate.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Penalties
+    // ------------------------------------------------------------------------
+    async function loadAdminPenalties() {
+      const tbody = document.querySelector('#adminPenaltiesTable tbody');
+      try {
+        const res = await API.get('/admin/penalties');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No penalties assessed.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(p => `
+          <tr>
+            <td>${escapeHtml(p.customer_name)}</td>
+            <td>${escapeHtml(p.session_code || '-')}</td>
+            <td><span class="badge badge-occupied">${escapeHtml(p.penalty_type)}</span></td>
+            <td><strong>${formatCurrency(p.amount)}</strong></td>
+            <td>${escapeHtml(p.reason)}</td>
+            <td><span class="badge badge-${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
+            <td>
+              ${p.status === 'pending' ? `
+                <button class="btn btn-outline btn-sm" onclick="waivePenalty(${p.id})">Waive</button>
+              ` : '-'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load penalties.</td></tr>';
+      }
+    }
+
+    async function waivePenalty(id) {
+      if (!confirm("Are you sure you want to waive this penalty charge?")) return;
+      try {
+        await API.put(`/admin/penalties/${id}/waive`);
+        showToast('Penalty waived successfully.', 'success');
+        loadAdminPenalties();
+      } catch (e) {
+        showToast(e.message || 'Failed to waive penalty.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Complaints
+    // ------------------------------------------------------------------------
+    async function loadAdminComplaints() {
+      const tbody = document.querySelector('#adminComplaintsTable tbody');
+      try {
+        const res = await API.get('/admin/complaints');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No complaints logged.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(c => `
+          <tr>
+            <td><strong>${escapeHtml(c.customer_name)}</strong><br><small>${escapeHtml(c.customer_phone || '')}</small></td>
+            <td>${escapeHtml(c.subject)}</td>
+            <td style="max-width:240px;">${escapeHtml(c.message)}</td>
+            <td><span class="badge badge-${escapeHtml(c.status)}">${escapeHtml(c.status.toUpperCase())}</span></td>
+            <td>${c.admin_response ? `<em>"${escapeHtml(c.admin_response)}"</em>` : '<span style="color:var(--text-muted); font-size:12px;">Pending</span>'}</td>
+            <td>${formatDate(c.created_at)}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="respondComplaintPrompt(${c.id})">Respond</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load complaints.</td></tr>';
+      }
+    }
+
+    async function respondComplaintPrompt(id) {
+      const resp = prompt("Enter official administrative response to customer:");
+      if (!resp) return;
+      try {
+        await API.put(`/admin/complaints/${id}/respond`, { admin_response: resp, status: 'resolved' });
+        showToast('Response sent to customer!', 'success');
+        loadAdminComplaints();
+      } catch (e) {
+        showToast(e.message || 'Error sending response.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Audit Logs
+    // ------------------------------------------------------------------------
+    async function loadAuditLogs() {
+      const filter = document.getElementById('auditActionFilter').value.trim();
+      const tbody = document.querySelector('#adminAuditTable tbody');
+      try {
+        const res = await API.get('/admin/audit-logs', { action: filter });
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No audit logs recorded.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(l => `
+          <tr>
+            <td>${formatDateTime(l.created_at)}</td>
+            <td>${escapeHtml(l.user_name || 'System / Guest')}</td>
+            <td><span class="badge badge-custom">${escapeHtml(l.user_role || 'SYSTEM')}</span></td>
+            <td><strong>${escapeHtml(l.action)}</strong></td>
+            <td>${escapeHtml(l.entity_type)} #${escapeHtml(l.entity_id || '')}</td>
+            <td><code>${escapeHtml(l.ip_address || '-')}</code></td>
+            <td style="font-size:11px; max-width:280px; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(l.details || '-')}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load audit logs.</td></tr>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // System Settings
+    // ------------------------------------------------------------------------
+    async function loadSettings() {
+      const container = document.getElementById('systemSettingsContainer');
+      try {
+        const res = await API.get('/admin/settings');
+        const rows = res.data || [];
+        container.innerHTML = rows.map(s => `
+          <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:16px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:14px;">${s.setting_key}</strong>
+              <button class="btn btn-outline btn-sm" onclick="editSettingPrompt('${s.setting_key}', '${s.setting_value}')">Edit Value</button>
+            </div>
+            <div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">${s.description || ''}</div>
+            <div style="font-family:monospace; background:#f8fafc; padding:8px 12px; border-radius:var(--radius-sm); font-size:13px;">
+              Current Value: <strong>${s.setting_value}</strong>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state">Failed to load system settings.</div>';
+      }
+    }
+
+    async function editSettingPrompt(key, currentVal) {
+      const newVal = prompt(`Update value for setting '${key}':`, currentVal);
+      if (newVal === null || newVal === currentVal) return;
+      try {
+        await API.put(`/admin/settings/${key}`, { setting_value: newVal });
+        showToast(`Setting '${key}' updated successfully.`, 'success');
+        loadSettings();
+      } catch (e) {
+        showToast(e.message || 'Failed to update setting.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

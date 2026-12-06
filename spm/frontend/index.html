@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark — Smart Parking Management System</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <!-- Public Top Navigation -->
+  <header class="public-nav">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="logo-badge">P</div>
+      <div>
+        <div class="logo-text" style="color:var(--text-main);">SmartPark</div>
+        <div class="logo-role">Centralized Parking Platform</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <a href="/index.html" style="font-weight:600;">Home</a>
+      <a href="/pages/about.html" style="font-weight:500; color:var(--text-muted);">About</a>
+      <a href="/pages/contact.html" style="font-weight:500; color:var(--text-muted);">Contact</a>
+      <a href="/login.html" class="btn btn-outline btn-sm">Log In</a>
+      <a href="/register.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <span class="hero-badge">Centralized Web-Based Parking Operations</span>
+    <h1 class="hero-title">Intelligent, Contactless Parking<br>For Modern Cities</h1>
+    <p class="hero-subtitle">
+      Find guaranteed parking slots, book in advance with secure QR verification,
+      experience automated exit billing, and enjoy seamless digital parking across all facilities.
+    </p>
+    <div style="display:flex; justify-content:center; gap:16px;">
+      <a href="/register.html" class="btn btn-primary btn-lg">Book a Slot Now</a>
+      <a href="#facilities-section" class="btn btn-outline btn-lg">Explore Facilities</a>
+    </div>
+  </section>
+
+  <!-- Live Facility Search & Real-Time Availability -->
+  <section id="facilities-section" style="max-width:1200px; margin:0 auto; padding:40px 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+      <div>
+        <h2 style="font-size:24px; font-weight:700;">Live Parking Facilities</h2>
+        <p style="color:var(--text-muted); font-size:14px;">Real-time slot availability, pricing, and occupancy calculated directly from MySQL.</p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <input type="text" id="facilitySearchInput" class="form-control" placeholder="Search by name or city..." style="width:260px;">
+        <button id="searchBtn" class="btn btn-primary btn-sm">Search</button>
+      </div>
+    </div>
+
+    <!-- Facilities Grid -->
+    <div id="facilitiesContainer" class="dashboard-grid">
+      <div class="empty-state">Loading live parking facilities...</div>
+    </div>
+  </section>
+
+  <!-- Key Features Grid -->
+  <section style="background-color:#ffffff; padding:60px 20px; border-top:1px solid var(--border-color); border-bottom:1px solid var(--border-color);">
+    <div style="max-width:1200px; margin:0 auto;">
+      <div style="text-align:center; margin-bottom:48px;">
+        <h2 style="font-size:28px; font-weight:800; margin-bottom:8px;">Designed for Absolute Operational Reliability</h2>
+        <p style="color:var(--text-muted); max-width:600px; margin:0 auto;">
+          Built with MySQL 8.0 ACID transactions, race condition locking, and role-based workflows for Customers, Staff, and Administrators.
+        </p>
+      </div>
+      <div class="feature-grid" style="margin:0;">
+        <div class="feature-card">
+          <div class="kpi-icon icon-blue" style="margin-bottom:16px;">QR</div>
+          <h3 style="font-size:18px; font-weight:700; margin-bottom:8px;">Contactless QR Check-in</h3>
+          <p style="color:var(--text-muted); font-size:14px;">Cryptographically secure, single-use QR tokens for fast entry & exit with zero physical paper tickets.</p>
+        </div>
+        <div class="feature-card">
+          <div class="kpi-icon icon-green" style="margin-bottom:16px;">⚡</div>
+          <h3 style="font-size:18px; font-weight:700; margin-bottom:8px;">EV & Specialized Bays</h3>
+          <p style="color:var(--text-muted); font-size:14px;">Dedicated EV fast charging bays, accessible slots, two-wheeler zones, and VIP bays with customized rate rules.</p>
+        </div>
+        <div class="feature-card">
+          <div class="kpi-icon icon-amber" style="margin-bottom:16px;">⏳</div>
+          <h3 style="font-size:18px; font-weight:700; margin-bottom:8px;">Smart Waitlist Queue</h3>
+          <p style="color:var(--text-muted); font-size:14px;">Automated FIFO waitlist queue with instant notifications and reservation holds when slots become available.</p>
+        </div>
+        <div class="feature-card">
+          <div class="kpi-icon icon-purple" style="margin-bottom:16px;">💳</div>
+          <h3 style="font-size:18px; font-weight:700; margin-bottom:8px;">Transparent Fee Billing</h3>
+          <p style="color:var(--text-muted); font-size:14px;">Automatic duration calculation, grace periods, daily caps, and tamper-proof rate snapshots preserved for every session.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Public Testimonials & Customer Feedback -->
+  <section style="max-width:1200px; margin:60px auto; padding:0 20px;">
+    <h2 style="font-size:24px; font-weight:700; text-align:center; margin-bottom:8px;">Verified Driver Reviews</h2>
+    <p style="color:var(--text-muted); text-align:center; margin-bottom:32px;">Real feedback submitted after completed parking sessions.</p>
+    <div id="reviewsContainer" class="dashboard-grid">
+      <!-- Populated via API -->
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer style="background-color:var(--bg-sidebar); color:#94a3b8; padding:40px 20px; text-align:center; font-size:14px;">
+    <div style="max-width:1200px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+      <div>
+        <strong style="color:#ffffff; font-size:16px;">SmartPark</strong> — Smart Parking Management System
+      </div>
+      <div style="display:flex; gap:20px;">
+        <a href="/pages/about.html" style="color:#94a3b8;">About Project</a>
+        <a href="/pages/contact.html" style="color:#94a3b8;">Support</a>
+        <a href="/login.html" style="color:#94a3b8;">Portal Login</a>
+      </div>
+    </div>
+    <div style="margin-top:20px; font-size:12px; color:#64748b;">
+      © 2026 SmartPark System. Powered by Python Flask & MySQL 8.0.
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    async function loadFacilities(search = '') {
+      const container = document.getElementById('facilitiesContainer');
+      try {
+        const res = await API.get('/public/facilities', { search });
+        const facilities = res.data;
+        if (!facilities.length) {
+          container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">No parking facilities found matching your search.</div>';
+          return;
+        }
+        container.innerHTML = facilities.map(f => `
+          <div class="content-card" style="margin-bottom:0;">
+            <div class="card-header" style="background-color:#ffffff;">
+              <div>
+                <h3 class="card-title">${f.name}</h3>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">📍 ${f.address}, ${f.city}</div>
+              </div>
+              <span class="badge badge-${f.is_active ? 'available' : 'maintenance'}">
+                ${f.is_active ? 'Operating 24/7' : 'Closed'}
+              </span>
+            </div>
+            <div class="card-body">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+                <div style="background:#f8fafc; padding:10px; border-radius:var(--radius-sm); text-align:center;">
+                  <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase;">Available</div>
+                  <div style="font-size:20px; font-weight:700; color:var(--success);">${f.available_slots || 0}</div>
+                </div>
+                <div style="background:#f8fafc; padding:10px; border-radius:var(--radius-sm); text-align:center;">
+                  <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase;">Occupancy</div>
+                  <div style="font-size:20px; font-weight:700; color:var(--primary);">${f.occupancy_percentage}%</div>
+                </div>
+              </div>
+              <div style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+                Floors: <strong>${f.total_floors}</strong> • Total Slots: <strong>${f.total_slots || 0}</strong>
+              </div>
+              <a href="/login.html" class="btn btn-primary" style="width:100%;">Reserve Slot</a>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">Error loading facilities.</div>';
+      }
+    }
+
+    async function loadReviews() {
+      const container = document.getElementById('reviewsContainer');
+      try {
+        const res = await API.get('/public/feedback');
+        const reviews = res.data;
+        if (!reviews.length) {
+          container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No reviews posted yet. Be the first to park and review!</div>';
+          return;
+        }
+        container.innerHTML = reviews.map(r => `
+          <div class="content-card" style="margin-bottom:0;">
+            <div class="card-body">
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span style="color:#f59e0b; font-weight:700;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                <span style="font-size:12px; color:var(--text-muted);">${formatDate(r.created_at)}</span>
+              </div>
+              <p style="font-size:14px; margin-bottom:12px; font-style:italic;">"${r.comments || 'Great parking experience!'}"</p>
+              <div style="font-size:12px; font-weight:600; color:var(--text-main);">${r.customer_name}</div>
+              <div style="font-size:11px; color:var(--text-muted);">Parked at ${r.facility_name}</div>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        // silent
+      }
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', () => {
+      const query = document.getElementById('facilitySearchInput').value.trim();
+      loadFacilities(query);
+    });
+
+    document.getElementById('facilitySearchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        loadFacilities(e.target.value.trim());
+      }
+    });
+
+    loadFacilities();
+    loadReviews();
+  </script>
+</body>
+</html>

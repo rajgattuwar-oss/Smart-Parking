@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark — About System Architecture</title>
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <header class="public-nav">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <a href="/index.html" style="display:flex; align-items:center; gap:12px; text-decoration:none;">
+        <div class="logo-badge">P</div>
+        <div>
+          <div class="logo-text" style="color:var(--text-main);">SmartPark</div>
+          <div class="logo-role">Architecture & Specs</div>
+        </div>
+      </a>
+    </div>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <a href="/index.html" style="font-weight:500; color:var(--text-muted);">Home</a>
+      <a href="/pages/about.html" style="font-weight:600;">About</a>
+      <a href="/pages/contact.html" style="font-weight:500; color:var(--text-muted);">Contact</a>
+      <a href="/login.html" class="btn btn-primary btn-sm">Sign In</a>
+    </div>
+  </header>
+
+  <main style="max-width:1000px; margin:40px auto; padding:0 20px;">
+    <div class="content-card">
+      <div class="card-header">
+        <h1 class="card-title" style="font-size:24px;">Project Overview & Engineering Highlights</h1>
+      </div>
+      <div class="card-body" style="line-height:1.7;">
+        <h3 style="font-size:18px; margin-bottom:12px; color:var(--primary);">Problem Statement & System Objective</h3>
+        <p style="margin-bottom:16px;">
+          Traditional manual parking relies on paper tickets, cash exchanges, and physical gate attendants who lack real-time visibility across slots, zones, and floors. This results in heavy traffic congestion, unauthorized parking, ticket loss disputes, and inaccurate revenue accounting.
+        </p>
+        <p style="margin-bottom:24px;">
+          <strong>SmartPark</strong> replaces manual operations with a centralized, web-based platform delivering live slot discovery, reservation concurrency locking, secure QR check-in/out, automated duration fee and penalty calculation, fair waitlist queuing, and long-term parking passes.
+        </p>
+
+        <h3 style="font-size:18px; margin-bottom:12px; color:var(--primary);">Technology Stack</h3>
+        <ul style="margin-left:24px; margin-bottom:24px;">
+          <li><strong>Frontend:</strong> HTML5, CSS3 Custom Properties, Vanilla JavaScript (ES6+), Fetch API, Chart.js, QRCode.js.</li>
+          <li><strong>Backend:</strong> Python 3.14, Flask, Flask Blueprints (Modular Controller Architecture), PyMySQL with Dictionary Cursors.</li>
+          <li><strong>Database:</strong> MySQL 8.0, 22 Normalized Relational Tables (Strict 3NF), Foreign Keys with Cascade/Restrict constraints, Indexes, ACID Transactions with <code>SELECT ... FOR UPDATE</code> concurrency locks.</li>
+        </ul>
+
+        <h3 style="font-size:18px; margin-bottom:12px; color:var(--primary);">Three-Tier Role-Based Access Control (RBAC)</h3>
+        <div class="dashboard-grid" style="margin-top:16px;">
+          <div style="background:#f8fafc; padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+            <h4 style="font-size:15px; font-weight:700; color:#1e40af; margin-bottom:6px;">1. Customer</h4>
+            <p style="font-size:13px; color:var(--text-muted);">Vehicle management, live slot availability, booking & QR code generation, simulated payment, waitlist queue, passes, feedback, and support tickets.</p>
+          </div>
+          <div style="background:#f8fafc; padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+            <h4 style="font-size:15px; font-weight:700; color:#065f46; margin-bottom:6px;">2. Staff</h4>
+            <p style="font-size:13px; color:var(--text-muted);">Facility-wide operations across all parking lots, QR code scanning and manual verification, vehicle entry & exit timestamps, automated fee collection, maintenance reporting, pass verification, and audit logs.</p>
+          </div>
+          <div style="background:#f8fafc; padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+            <h4 style="font-size:15px; font-weight:700; color:#991b1b; margin-bottom:6px;">3. Administrator</h4>
+            <p style="font-size:13px; color:var(--text-muted);">Comprehensive system oversight, live Chart.js financial and occupancy analytics, user management, facility/floor/zone/slot CRUD, rate rules matrix, refunds, penalties, feedback moderation, and CSV exports.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer style="background-color:var(--bg-sidebar); color:#94a3b8; padding:30px 20px; text-align:center; font-size:13px;">
+    SmartPark &bull; Academic & Real-World Demonstration System
+  </footer>
+</body>
+</html>

@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPark — Customer Portal</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <script src="/js/qrcode.min.js"></script>
+  <style>
+    .live-pulse-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseGreen 1.8s infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .live-session-card {
+      background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+      border: 2px solid #86efac;
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: 0 4px 15px -3px rgba(16, 185, 129, 0.12);
+    }
+    .receipt-box {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      background: #fff;
+      padding: 8px;
+    }
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+    .receipt-table th {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      text-align: left;
+      font-size: 12px;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .receipt-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13px;
+    }
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receiptModal, #receiptModal * {
+        visibility: visible !important;
+      }
+      #receiptModal {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        z-index: 999999 !important;
+      }
+      #receiptModal .modal-card {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      .no-print, .modal-close {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-badge">P</div>
+        <div>
+          <div class="logo-text">SmartPark</div>
+          <div class="logo-role">Customer Portal</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="switchTab('overview')">
+          <span class="nav-icon">📊</span> Overview
+        </a>
+        <a class="nav-item" onclick="switchTab('book')">
+          <span class="nav-icon">🅿️</span> Book Parking Slot
+        </a>
+        <a class="nav-item" onclick="switchTab('reservations')">
+          <span class="nav-icon">🎫</span> My Reservations
+        </a>
+        <a class="nav-item" onclick="switchTab('vehicles')">
+          <span class="nav-icon">🚗</span> My Vehicles
+        </a>
+        <a class="nav-item" onclick="switchTab('passes')">
+          <span class="nav-icon">💳</span> Parking Passes
+        </a>
+        <a class="nav-item" onclick="switchTab('waitlist')">
+          <span class="nav-icon">⏳</span> Smart Waitlist
+        </a>
+        <a class="nav-item" onclick="switchTab('sessions')">
+          <span class="nav-icon">💳</span> My Payments & Sessions
+        </a>
+        <a class="nav-item" onclick="switchTab('feedback')">
+          <span class="nav-icon">⭐</span> Ratings & Feedback
+        </a>
+        <a class="nav-item" onclick="switchTab('complaints')">
+          <span class="nav-icon">💬</span> Help & Complaints
+        </a>
+        <a class="nav-item" onclick="switchTab('notifications')">
+          <span class="nav-icon">🔔</span> Notifications
+          <span id="notifBadge" class="badge badge-occupied" style="margin-left:auto; display:none;">0</span>
+        </a>
+        <a class="nav-item" onclick="switchTab('profile')">
+          <span class="nav-icon">👤</span> Profile & Security
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-summary">
+          <div class="user-avatar" id="userAvatarLetter">U</div>
+          <div style="overflow:hidden;">
+            <div id="sidebarUserName" style="font-weight:600; font-size:14px; white-space:nowrap; text-overflow:ellipsis;">Customer</div>
+            <div id="sidebarUserEmail" style="font-size:11px; color:#94a3b8; white-space:nowrap; text-overflow:ellipsis;">customer@smartpark.com</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="Auth.logout()" style="width:100%; color:#f87171; border-color:#334155;">
+          🚪 Log Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <h1 class="page-title" id="pageTitleHeading">Customer Dashboard</h1>
+        <div class="top-actions">
+          <button class="btn btn-outline btn-sm" onclick="switchTab('book')">+ New Reservation</button>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('notifications')" style="position:relative;">
+            🔔 <span id="topNotifDot" style="display:none; width:8px; height:8px; background:var(--danger); border-radius:50%; position:absolute; top:4px; right:4px;"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- TAB 1: OVERVIEW -->
+        <section id="tab-overview" class="tab-pane">
+          <div class="dashboard-grid">
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Active Bookings</div>
+                <div class="kpi-value" id="kpiActiveReservations">0</div>
+                <div class="kpi-subtitle">Confirmed upcoming</div>
+              </div>
+              <div class="kpi-icon icon-blue">🎫</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">My Vehicles</div>
+                <div class="kpi-value" id="kpiVehiclesCount">0</div>
+                <div class="kpi-subtitle">Registered plates</div>
+              </div>
+              <div class="kpi-icon icon-green">🚗</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Active Passes</div>
+                <div class="kpi-value" id="kpiActivePasses">0</div>
+                <div class="kpi-subtitle">Daily / Monthly</div>
+              </div>
+              <div class="kpi-icon icon-purple">💳</div>
+            </div>
+            <div class="kpi-card">
+              <div>
+                <div class="kpi-title">Completed Parks</div>
+                <div class="kpi-value" id="kpiCompletedSessions">0</div>
+                <div class="kpi-subtitle">Lifetime sessions</div>
+              </div>
+              <div class="kpi-icon icon-amber">🅿️</div>
+            </div>
+          </div>
+
+          <!-- Active Upcoming Reservation Hero Card -->
+          <div class="content-card" id="upcomingHeroCard" style="display:none; background:linear-gradient(135deg, #1e3a8a, #0284c7); color:white; border:none;">
+            <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+              <div>
+                <span class="badge" style="background:rgba(255,255,255,0.2); color:white; margin-bottom:8px;">UPCOMING RESERVATION</span>
+                <h3 style="font-size:22px; font-weight:800;" id="heroResCode">RES-XXXX</h3>
+                <p id="heroResDetails" style="font-size:14px; opacity:0.9; margin-top:4px;">Slot • Facility • Time</p>
+              </div>
+              <div>
+                <button class="btn btn-outline" style="background:white; color:#0f172a; font-weight:700;" onclick="viewQRForReservation(currentHeroRes)">
+                  View QR Entry Code
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Action Links -->
+          <div class="dashboard-grid" style="margin-top:20px;">
+            <div class="content-card" style="margin-bottom:0;">
+              <div class="card-header"><h3 class="card-title">Recent Reservations</h3></div>
+              <div class="card-body" style="padding:0;">
+                <div class="table-responsive">
+                  <table class="table" id="recentReservationsTable">
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Facility</th>
+                        <th>Slot</th>
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody><tr><td colspan="6" class="empty-state">Loading reservations...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: BOOK PARKING SLOT -->
+        <section id="tab-book" class="tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">Browse & Reserve Parking Slot</h2>
+            </div>
+            <div class="card-body">
+              <div class="form-row" style="margin-bottom:20px;">
+                <div class="form-group">
+                  <label class="form-label" for="bookingFacilitySelect">1. Select Facility</label>
+                  <select id="bookingFacilitySelect" class="form-control" onchange="loadFacilitySlotsForBooking(this.value)">
+                    <option value="">-- Choose Parking Facility --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="filterSlotType">2. Filter Slot Type</label>
+                  <select id="filterSlotType" class="form-control" onchange="filterSlotGrid()">
+                    <option value="any">All Slot Types</option>
+                    <option value="standard">Standard</option>
+                    <option value="compact">Compact / Two-Wheeler</option>
+                    <option value="ev_charging">EV Charging Bay</option>
+                    <option value="handicapped">Accessible / Handicapped</option>
+                    <option value="vip">VIP Reserved</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="filterVehicleType">3. Vehicle Compatibility</label>
+                  <select id="filterVehicleType" class="form-control" onchange="filterSlotGrid()">
+                    <option value="any">Any Vehicle</option>
+                    <option value="two_wheeler">Two-Wheeler</option>
+                    <option value="four_wheeler">Four-Wheeler</option>
+                    <option value="ev">Electric Vehicle (EV)</option>
+                    <option value="heavy_vehicle">Heavy Vehicle</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Slot Legend -->
+              <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px; font-size:12px; font-weight:600;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="width:14px; height:14px; background:#f0fdf4; border:2px solid #34d399; border-radius:3px;"></span> Available (Click to Book)
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="width:14px; height:14px; background:#fffbeb; border:2px solid #fbbf24; border-radius:3px;"></span> Reserved
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="width:14px; height:14px; background:#fef2f2; border:2px solid #f87171; border-radius:3px;"></span> Occupied
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="width:14px; height:14px; background:#f8fafc; border:2px solid #94a3b8; border-radius:3px;"></span> Maintenance
+                </div>
+              </div>
+
+              <!-- Visual Slot Grid Container -->
+              <div id="bookingSlotGridContainer">
+                <div class="empty-state">Please select a parking facility to view the live slot layout.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MY RESERVATIONS -->
+        <section id="tab-reservations" class="tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">My Parking Reservations</h2>
+              <button class="btn btn-primary btn-sm" onclick="switchTab('book')">+ New Booking</button>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="allReservationsTable">
+                  <thead>
+                    <tr>
+                      <th>Reservation Code</th>
+                      <th>Facility & Slot</th>
+                      <th>Vehicle</th>
+                      <th>Start Time</th>
+                      <th>End Time</th>
+                      <th>Est. Fee</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="8" class="empty-state">Loading reservations...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: MY VEHICLES -->
+        <section id="tab-vehicles" class="tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <!-- Add Vehicle Form -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Add Vehicle</h2></div>
+              <div class="card-body">
+                <form id="addVehicleForm">
+                  <div class="form-group">
+                    <label class="form-label" for="vPlate">License Plate *</label>
+                    <input type="text" id="vPlate" class="form-control" placeholder="MH-12-AB-1234" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="vType">Vehicle Type *</label>
+                    <select id="vType" class="form-control" required>
+                      <option value="four_wheeler">Four-Wheeler (Car / SUV)</option>
+                      <option value="two_wheeler">Two-Wheeler (Bike / Scooter)</option>
+                      <option value="ev">Electric Vehicle (EV)</option>
+                      <option value="heavy_vehicle">Heavy Vehicle / Van</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label" for="vMake">Make</label>
+                      <input type="text" id="vMake" class="form-control" placeholder="e.g. Hyundai">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label" for="vModel">Model</label>
+                      <input type="text" id="vModel" class="form-control" placeholder="e.g. Creta">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="vColor">Color</label>
+                    <input type="text" id="vColor" class="form-control" placeholder="e.g. White">
+                  </div>
+                  <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="vDefault">
+                    <label for="vDefault" style="font-size:13px; font-weight:600; cursor:pointer;">Set as default vehicle</label>
+                  </div>
+                  <button type="submit" id="addVehicleBtn" class="btn btn-primary" style="width:100%;">Add Vehicle</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Vehicles List -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Registered Vehicles</h2></div>
+              <div class="card-body" style="padding:0;">
+                <div class="table-responsive">
+                  <table class="table" id="vehiclesTable">
+                    <thead>
+                      <tr>
+                        <th>Plate</th>
+                        <th>Type</th>
+                        <th>Make & Model</th>
+                        <th>Color</th>
+                        <th>Default</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody><tr><td colspan="6" class="empty-state">Loading vehicles...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: PARKING PASSES -->
+        <section id="tab-passes" class="tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <!-- Buy Pass Form -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Purchase Parking Pass</h2></div>
+              <div class="card-body">
+                <form id="buyPassForm">
+                  <div class="form-group">
+                    <label class="form-label" for="passVehicle">Select Vehicle *</label>
+                    <select id="passVehicle" class="form-control" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="passTypeSelect">Pass Duration *</label>
+                    <select id="passTypeSelect" class="form-control" onchange="updatePassPricePreview(this.value)">
+                      <option value="daily">Daily Pass (24 Hours) — INR 150.00</option>
+                      <option value="weekly">Weekly Pass (7 Days) — INR 800.00</option>
+                      <option value="monthly">Monthly Pass (30 Days) — INR 2,500.00</option>
+                      <option value="custom">Custom Days (INR 120/day)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" id="customDaysGroup" style="display:none;">
+                    <label class="form-label" for="passCustomDays">Number of Days</label>
+                    <input type="number" id="passCustomDays" class="form-control" min="1" max="365" value="5" oninput="updatePassPricePreview('custom')">
+                  </div>
+                  <div style="background:#f8fafc; padding:14px; border-radius:var(--radius-sm); margin-bottom:18px;">
+                    <div style="font-size:12px; color:var(--text-muted);">Total Pass Price:</div>
+                    <div id="passPriceDisplay" style="font-size:22px; font-weight:800; color:var(--primary);">INR 150.00</div>
+                  </div>
+                  <button type="submit" id="buyPassBtn" class="btn btn-success" style="width:100%;">Purchase & Activate Pass</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Passes List -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">My Parking Passes</h2></div>
+              <div class="card-body" style="padding:0;">
+                <div class="table-responsive">
+                  <table class="table" id="passesTable">
+                    <thead>
+                      <tr>
+                        <th>Pass Code</th>
+                        <th>Vehicle</th>
+                        <th>Type</th>
+                        <th>Price</th>
+                        <th>Valid Until</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody><tr><td colspan="7" class="empty-state">Loading passes...</td></tr></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: SMART WAITLIST -->
+        <section id="tab-waitlist" class="tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <!-- Join Waitlist Form -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Join Parking Waitlist</h2></div>
+              <div class="card-body">
+                <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+                  If all slots at your desired facility are occupied, join the automated queue. You will receive an offer as soon as a slot is released.
+                </p>
+                <form id="joinWaitlistForm">
+                  <div class="form-group">
+                    <label class="form-label" for="wlFacility">Facility *</label>
+                    <select id="wlFacility" class="form-control" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="wlVehicleType">Vehicle Type *</label>
+                    <select id="wlVehicleType" class="form-control" required>
+                      <option value="four_wheeler">Four-Wheeler</option>
+                      <option value="two_wheeler">Two-Wheeler</option>
+                      <option value="ev">Electric Vehicle</option>
+                      <option value="heavy_vehicle">Heavy Vehicle</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="wlSlotType">Preferred Slot Type</label>
+                    <select id="wlSlotType" class="form-control">
+                      <option value="any">Any Available Slot</option>
+                      <option value="standard">Standard</option>
+                      <option value="ev_charging">EV Charging</option>
+                      <option value="compact">Compact</option>
+                    </select>
+                  </div>
+                  <button type="submit" id="joinWlBtn" class="btn btn-warning" style="width:100%;">Join Waitlist Queue</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Waitlist Status -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">My Waitlist Status</h2></div>
+              <div class="card-body" id="waitlistEntriesContainer">
+                <div class="empty-state">Loading waitlist entries...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 7: SESSIONS & PAYMENTS -->
+        <section id="tab-sessions" class="tab-pane" style="display:none;">
+          <!-- Active Parking Session Live Card -->
+          <div id="activeSessionContainer" style="margin-bottom:24px;">
+            <div class="content-card">
+              <div class="card-body" style="text-align:center; padding:32px;">
+                <div style="font-size:32px; margin-bottom:8px;">⏳</div>
+                <div style="font-size:15px; font-weight:600; color:var(--text-dark);">Checking live parking status...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pending Payments / Passes Alert Banner -->
+          <div id="pendingPaymentsBanner" style="display:none; margin-bottom:24px;"></div>
+
+          <!-- Completed Parking Sessions -->
+          <div class="content-card" style="margin-bottom:24px;">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+              <h2 class="card-title">Completed Parking Sessions & Receipts</h2>
+              <button class="btn btn-outline btn-sm" onclick="loadSessionsAndPayments()">🔄 Refresh</button>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="sessionsTable">
+                  <thead>
+                    <tr>
+                      <th>Session Code</th>
+                      <th>Facility & Slot</th>
+                      <th>Vehicle</th>
+                      <th>Entry Time</th>
+                      <th>Exit Time</th>
+                      <th>Duration</th>
+                      <th>Total Fee</th>
+                      <th>Payment</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="9" class="empty-state">Loading sessions...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Transaction History -->
+          <div class="content-card">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <h2 class="card-title">Payment Transaction History</h2>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <label for="paymentStatusFilter" style="font-size:13px; color:var(--text-muted);">Status:</label>
+                <select id="paymentStatusFilter" class="form-control" style="width:auto; padding:4px 10px; font-size:13px;" onchange="filterPayments()">
+                  <option value="all">All Transactions</option>
+                  <option value="successful">Successful</option>
+                  <option value="refunded">Refunded</option>
+                  <option value="partially_refunded">Partially Refunded</option>
+                  <option value="failed">Failed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <div class="table-responsive">
+                <table class="table" id="paymentsTable">
+                  <thead>
+                    <tr>
+                      <th>Reference #</th>
+                      <th>Item / Purpose</th>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Mode</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td colspan="8" class="empty-state">Loading payments...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 8: RATINGS & FEEDBACK -->
+        <section id="tab-feedback" class="tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Submit Driver Feedback</h2></div>
+              <div class="card-body">
+                <form id="submitFeedbackForm">
+                  <div class="form-group">
+                    <label class="form-label" for="fbSessionSelect">Completed Parking Session *</label>
+                    <select id="fbSessionSelect" class="form-control" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="fbRating">Rating (1 to 5 Stars) *</label>
+                    <select id="fbRating" class="form-control" required>
+                      <option value="5">★★★★★ — Excellent (5 Stars)</option>
+                      <option value="4">★★★★☆ — Very Good (4 Stars)</option>
+                      <option value="3">★★★☆☆ — Average (3 Stars)</option>
+                      <option value="2">★★☆☆☆ — Poor (2 Stars)</option>
+                      <option value="1">★☆☆☆☆ — Very Bad (1 Star)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="fbComments">Comments</label>
+                    <textarea id="fbComments" class="form-control" rows="4" placeholder="How was your parking experience?"></textarea>
+                  </div>
+                  <button type="submit" id="fbSubmitBtn" class="btn btn-primary" style="width:100%;">Submit Review</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">My Submitted Reviews</h2></div>
+              <div class="card-body" id="myFeedbackContainer">
+                <div class="empty-state">Loading your feedback...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: COMPLAINTS -->
+        <section id="tab-complaints" class="tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Lodge Complaint / Support Ticket</h2></div>
+              <div class="card-body">
+                <form id="complaintForm">
+                  <div class="form-group">
+                    <label class="form-label" for="compSubject">Subject *</label>
+                    <input type="text" id="compSubject" class="form-control" placeholder="e.g. Overcharged on exit" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="compMsg">Detailed Explanation *</label>
+                    <textarea id="compMsg" class="form-control" rows="5" placeholder="Explain the grievance..." required></textarea>
+                  </div>
+                  <button type="submit" id="compSubmitBtn" class="btn btn-danger" style="width:100%;">Submit Ticket</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">My Tickets & Admin Responses</h2></div>
+              <div class="card-body" id="complaintsListContainer">
+                <div class="empty-state">Loading tickets...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 10: NOTIFICATIONS -->
+        <section id="tab-notifications" class="tab-pane" style="display:none;">
+          <div class="content-card">
+            <div class="card-header">
+              <h2 class="card-title">Notifications</h2>
+              <button class="btn btn-outline btn-sm" onclick="markAllNotificationsRead()">Mark All Read</button>
+            </div>
+            <div class="card-body" id="notificationsListContainer">
+              <div class="empty-state">Loading notifications...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 11: PROFILE -->
+        <section id="tab-profile" class="tab-pane" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+            <!-- Profile Info -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Customer Profile</h2></div>
+              <div class="card-body">
+                <form id="profileForm">
+                  <div class="form-group">
+                    <label class="form-label" for="profEmail">Email Address (Read-only)</label>
+                    <input type="email" id="profEmail" class="form-control" disabled>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="profName">Full Name *</label>
+                    <input type="text" id="profName" class="form-control" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="profPhone">Phone Number</label>
+                    <input type="tel" id="profPhone" class="form-control">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="profAddress">Address</label>
+                    <input type="text" id="profAddress" class="form-control">
+                  </div>
+                  <button type="submit" class="btn btn-primary">Update Profile</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Password Change -->
+            <div class="content-card">
+              <div class="card-header"><h2 class="card-title">Change Password</h2></div>
+              <div class="card-body">
+                <form id="pwdForm">
+                  <div class="form-group">
+                    <label class="form-label" for="oldPwd">Current Password *</label>
+                    <input type="password" id="oldPwd" class="form-control" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="newPwd">New Password * (min 6 characters)</label>
+                    <input type="password" id="newPwd" class="form-control" required minlength="6">
+                  </div>
+                  <button type="submit" class="btn btn-primary">Change Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Booking Confirmation & Date Selection -->
+  <div class="modal-overlay" id="bookingModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Confirm Slot Reservation</h3>
+        <button class="modal-close" onclick="closeModal('bookingModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:#eff6ff; padding:12px 16px; border-radius:var(--radius-sm); margin-bottom:16px;">
+          <div style="font-weight:700; color:var(--primary); font-size:16px;" id="modalSlotNumber">Slot: A-01</div>
+          <div style="font-size:13px; color:var(--text-muted);" id="modalSlotFacility">Facility Name</div>
+        </div>
+
+        <form id="modalBookingForm">
+          <input type="hidden" id="modalSlotId">
+          <input type="hidden" id="modalFacilityId">
+          <input type="hidden" id="modalSlotRate">
+          <input type="hidden" id="modalSlotType">
+
+          <div class="form-group">
+            <label class="form-label" for="modalVehicleSelect">Select Vehicle *</label>
+            <select id="modalVehicleSelect" class="form-control" required onchange="calculateModalEstimate()"></select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="modalStartTime">Start Time *</label>
+              <input type="datetime-local" id="modalStartTime" class="form-control" required onchange="calculateModalEstimate()">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modalEndTime">End Time *</label>
+              <input type="datetime-local" id="modalEndTime" class="form-control" required onchange="calculateModalEstimate()">
+            </div>
+          </div>
+
+          <!-- Estimated Amount Preview -->
+          <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:16px; margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase;">Estimated Parking Charge</div>
+                <div style="font-size:24px; font-weight:800; color:var(--primary);" id="modalEstAmount">INR 0.00</div>
+              </div>
+              <div style="font-size:13px; color:var(--text-muted); text-align:right;" id="modalDurationLabel">0 hours</div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('bookingModal')">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmBookingBtn" onclick="submitReservationBooking()">Confirm & Book Slot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QR Code Display -->
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-card" style="max-width:440px; text-align:center;">
+      <div class="modal-header">
+        <h3 class="modal-title">Reservation QR Code</h3>
+        <button class="modal-close" onclick="closeModal('qrModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+          Present this secure QR code at the facility entry/exit gate for instant scanning.
+        </p>
+        <div id="qrCodeContainer" style="display:inline-block; padding:16px; background:#ffffff; border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-sm);"></div>
+        <div style="margin-top:16px;">
+          <div style="font-size:18px; font-weight:800; color:var(--text-main);" id="qrResCode">RES-XXXX</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="qrFacilitySlot">Slot • Facility</div>
+          <div style="font-size:11px; color:#64748b; font-family:monospace; margin-top:8px; word-break:break-all;" id="qrSecureToken">Token</div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button class="btn btn-outline" onclick="window.print()">🖨️ Print Pass</button>
+        <button class="btn btn-primary" onclick="closeModal('qrModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Complete Parking Payment -->
+  <div class="modal-overlay" id="paymentModal">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="paymentModalTitle">Complete Parking Payment</h3>
+        <button class="modal-close" onclick="closeModal('paymentModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:16px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--text-muted);" id="payItemTypeLabel">Parking Session:</span>
+            <span style="font-weight:700; color:var(--text-dark);" id="payModalItemCode">SES-XXXX</span>
+          </div>
+          <div style="border-top:1px dashed #cbd5e1; padding-top:10px; margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-muted); margin-bottom:4px;">
+              <span>Base Parking / Item Tariff:</span>
+              <span id="payModalBaseFee">₹0.00</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-muted); margin-bottom:4px;">
+              <span>Applicable Taxes & Surcharges:</span>
+              <span id="payModalTaxFee">₹0.00 (Taxes Included)</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; color:var(--primary); margin-top:8px; border-top:1px solid #e2e8f0; padding-top:8px;">
+              <span>Total Amount Due:</span>
+              <span id="payModalAmount" style="font-size:22px; font-weight:800; color:var(--primary);">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <form id="paymentForm">
+          <input type="hidden" id="payItemType" value="session">
+          <input type="hidden" id="payItemId" value="">
+
+          <!-- Payment Mode Selection -->
+          <div class="form-group">
+            <label class="form-label" style="font-weight:600;">Payment Processing Mode</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;">
+              <label style="display:flex; align-items:center; gap:8px; padding:10px; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; background:#fff;" id="labelSimulatedMode">
+                <input type="radio" name="payGatewayMode" value="simulated" checked onchange="togglePaymentGatewayMode()">
+                <span style="font-size:13px;"><strong>Simulated Demo</strong><br><small style="color:var(--text-muted);">Instant Testing</small></span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; padding:10px; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; background:#fff;" id="labelGatewayMode">
+                <input type="radio" name="payGatewayMode" value="gateway" onchange="togglePaymentGatewayMode()">
+                <span style="font-size:13px;"><strong>Online Gateway</strong><br><small style="color:var(--text-muted);">Razorpay Sandbox</small></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Simulated Controls -->
+          <div id="simulatedPaymentControls">
+            <div class="form-group">
+              <label class="form-label" for="payMethodSelect">Payment Method</label>
+              <select id="payMethodSelect" class="form-control">
+                <option value="upi">UPI (GPay / PhonePe / Paytm / BHIM)</option>
+                <option value="credit_card">Credit Card (Visa / Mastercard / RuPay)</option>
+                <option value="debit_card">Debit Card</option>
+                <option value="net_banking">Net Banking (All Major Banks)</option>
+                <option value="cash">Cash at Attendant Counter</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payOutcomeSelect">Simulated Transaction Outcome</label>
+              <select id="payOutcomeSelect" class="form-control">
+                <option value="successful">Successful (Simulate Success)</option>
+                <option value="failed">Failed (Simulate Decline / Bank Error)</option>
+                <option value="cancelled">Cancelled (Simulate User Cancellation)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Razorpay Gateway Notice -->
+          <div id="gatewayPaymentNotice" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; padding:12px; border-radius:6px; font-size:13px; color:#1e40af; margin-bottom:16px;">
+            💳 <strong>Razorpay Online Sandbox</strong><br>
+            Initiates server-side payment order. If live API keys are present in <code>.env</code>, secure checkout is initiated; otherwise mock gateway order verification is provided.
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('paymentModal')">Cancel</button>
+        <button type="button" class="btn btn-success" id="payModalSubmitBtn" onclick="submitPayment()">Confirm & Settle Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Printable Receipt / Tax Invoice -->
+  <div class="modal-overlay" id="receiptModal">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Tax Invoice & Parking Receipt</h3>
+        <button class="modal-close" onclick="closeModal('receiptModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="receiptModalContent" style="padding:20px; max-height:75vh; overflow-y:auto;">
+        <div class="empty-state">Loading receipt details...</div>
+      </div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-outline" onclick="closeModal('receiptModal')">Close</button>
+        <button type="button" class="btn btn-primary" onclick="printReceipt()">🖨️ Print Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    // Guard: Require Customer Role
+    if (!Auth.requireRole('customer')) {
+      // redirected
+    }
+
+    let customerVehicles = [];
+    let currentFacilitySlots = [];
+    let currentHeroRes = null;
+
+    // Initialize Page
+    document.addEventListener('DOMContentLoaded', () => {
+      const user = Auth.getUser();
+      if (user) {
+        document.getElementById('sidebarUserName').innerText = user.full_name;
+        document.getElementById('sidebarUserEmail').innerText = user.email;
+        document.getElementById('userAvatarLetter').innerText = user.full_name[0].toUpperCase();
+      }
+      loadOverview();
+      loadVehicles();
+      loadFacilitiesDropdowns();
+      loadUnreadNotificationsCount();
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      const targetPane = document.getElementById(`tab-${tabId}`);
+      if (targetPane) targetPane.style.display = 'block';
+
+      // Update Nav active
+      event?.currentTarget?.classList?.add('active');
+
+      const titles = {
+        'overview': 'Customer Dashboard',
+        'book': 'Book Parking Slot',
+        'reservations': 'My Reservations',
+        'vehicles': 'My Registered Vehicles',
+        'passes': 'Parking Passes',
+        'waitlist': 'Smart Waitlist Queue',
+        'sessions': 'My Payments & Active Sessions',
+        'feedback': 'Ratings & Feedback',
+        'complaints': 'Customer Support & Complaints',
+        'notifications': 'In-App Notifications',
+        'profile': 'Profile & Account Security'
+      };
+      document.getElementById('pageTitleHeading').innerText = titles[tabId] || 'Customer Portal';
+
+      // Clean up timers if leaving sessions tab
+      if (tabId !== 'sessions') {
+        if (typeof activeSessionTickerTimer !== 'undefined' && activeSessionTickerTimer) {
+          clearInterval(activeSessionTickerTimer);
+          activeSessionTickerTimer = null;
+        }
+        if (typeof activeSessionPollingTimer !== 'undefined' && activeSessionPollingTimer) {
+          clearInterval(activeSessionPollingTimer);
+          activeSessionPollingTimer = null;
+        }
+      }
+
+      // Load specific tab data
+      if (tabId === 'overview') loadOverview();
+      else if (tabId === 'reservations') loadReservations();
+      else if (tabId === 'vehicles') loadVehicles();
+      else if (tabId === 'passes') loadPasses();
+      else if (tabId === 'waitlist') loadWaitlist();
+      else if (tabId === 'sessions') loadSessionsAndPayments();
+      else if (tabId === 'feedback') loadFeedbackTab();
+      else if (tabId === 'complaints') loadComplaints();
+      else if (tabId === 'notifications') loadNotificationsTab();
+      else if (tabId === 'profile') loadProfileForm();
+    }
+
+    // ------------------------------------------------------------------------
+    // Overview Tab
+    // ------------------------------------------------------------------------
+    async function loadOverview() {
+      try {
+        const [resResp, vehResp, passResp, sessResp] = await Promise.all([
+          API.get('/customer/reservations'),
+          API.get('/customer/vehicles'),
+          API.get('/customer/passes'),
+          API.get('/customer/sessions')
+        ]);
+
+        const reservations = resResp.data || [];
+        const vehicles = vehResp.data || [];
+        const passes = passResp.data || [];
+        const sessions = sessResp.data || [];
+
+        customerVehicles = vehicles;
+
+        const activeReservations = reservations.filter(r => r.status === 'confirmed');
+        const activePasses = passes.filter(p => p.status === 'active');
+        const completedSessions = sessions.filter(s => s.status === 'completed');
+
+        document.getElementById('kpiActiveReservations').innerText = activeReservations.length;
+        document.getElementById('kpiVehiclesCount').innerText = vehicles.length;
+        document.getElementById('kpiActivePasses').innerText = activePasses.length;
+        document.getElementById('kpiCompletedSessions').innerText = completedSessions.length;
+
+        // Upcoming Hero
+        const upcomingCard = document.getElementById('upcomingHeroCard');
+        if (activeReservations.length > 0) {
+          currentHeroRes = activeReservations[0];
+          document.getElementById('heroResCode').innerText = currentHeroRes.reservation_code;
+          document.getElementById('heroResDetails').innerText = `Slot ${currentHeroRes.slot_number} at ${currentHeroRes.facility_name} • ${formatDateTime(currentHeroRes.start_time)} to ${formatDateTime(currentHeroRes.end_time)}`;
+          upcomingCard.style.display = 'block';
+        } else {
+          upcomingCard.style.display = 'none';
+        }
+
+        // Recent table
+        const tbody = document.querySelector('#recentReservationsTable tbody');
+        if (!reservations.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No reservations found. Book your first slot!</td></tr>';
+        } else {
+          tbody.innerHTML = reservations.slice(0, 5).map(r => `
+            <tr>
+              <td><strong>${r.reservation_code}</strong></td>
+              <td>${r.facility_name}</td>
+              <td><span class="badge badge-available">${r.slot_number}</span></td>
+              <td>${formatDateTime(r.start_time)}</td>
+              <td><span class="badge badge-${r.status}">${r.status}</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick='viewQRForReservation(${JSON.stringify(r)})'>QR Code</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Facilities & Slot Grid
+    // ------------------------------------------------------------------------
+    async function loadFacilitiesDropdowns() {
+      try {
+        const res = await API.get('/public/facilities');
+        const facilities = res.data || [];
+        const selects = ['bookingFacilitySelect', 'wlFacility'];
+        selects.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.innerHTML = '<option value="">-- Choose Parking Facility --</option>' +
+              facilities.map(f => `<option value="${f.id}">${f.name} (${f.city})</option>`).join('');
+          }
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function loadFacilitySlotsForBooking(facilityId) {
+      const container = document.getElementById('bookingSlotGridContainer');
+      if (!facilityId) {
+        container.innerHTML = '<div class="empty-state">Please select a parking facility to view the live slot layout.</div>';
+        return;
+      }
+
+      container.innerHTML = '<div class="empty-state">Loading slot hierarchy...</div>';
+      try {
+        const res = await API.get(`/public/facilities/${facilityId}`);
+        const fac = res.data;
+        currentFacilitySlots = [];
+
+        let html = '';
+        fac.floors.forEach(floor => {
+          html += `
+            <div style="margin-bottom:28px;">
+              <h3 style="font-size:16px; font-weight:700; color:var(--text-main); border-bottom:2px solid var(--border-color); padding-bottom:6px; margin-bottom:16px;">
+                Floor: ${floor.floor_name} (Level ${floor.floor_number})
+              </h3>
+          `;
+
+          floor.zones.forEach(zone => {
+            html += `
+              <div style="margin-bottom:20px; background:#f8fafc; border:1px solid var(--border-color); border-radius:var(--radius-md); padding:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                  <span style="font-weight:700; font-size:14px;">${zone.zone_name} (${zone.zone_type})</span>
+                  <span style="font-size:12px; color:var(--text-muted);">${zone.slots.length} slots</span>
+                </div>
+                <div class="parking-grid">
+            `;
+
+            zone.slots.forEach(slot => {
+              currentFacilitySlots.push({ ...slot, facility_name: fac.name, facility_id: fac.id });
+              const isAvailable = slot.status === 'available';
+              const clickAction = isAvailable 
+                ? `onclick="openBookingModalForSlot(${slot.id}, '${slot.slot_number}', '${fac.name}', ${fac.id}, ${slot.base_hourly_rate}, '${slot.slot_type}')"` 
+                : '';
+              
+              html += `
+                <div class="slot-box status-${slot.status}" ${clickAction} title="${isAvailable ? 'Click to book this slot' : slot.status}">
+                  <div class="slot-number">${slot.slot_number}</div>
+                  <div class="slot-type-label">${slot.slot_type}</div>
+                  <div class="slot-rate-label">${formatCurrency(slot.base_hourly_rate)}/hr</div>
+                  <span class="badge badge-${slot.status}" style="margin-top:6px; font-size:10px;">${slot.status}</span>
+                </div>
+              `;
+            });
+
+            html += `</div></div>`;
+          });
+
+          html += `</div>`;
+        });
+
+        container.innerHTML = html || '<div class="empty-state">No slots configured for this facility.</div>';
+      } catch (err) {
+        container.innerHTML = '<div class="empty-state">Failed to load facility slots.</div>';
+      }
+    }
+
+    function filterSlotGrid() {
+      const slotType = document.getElementById('filterSlotType').value;
+      const vehicleType = document.getElementById('filterVehicleType').value;
+
+      document.querySelectorAll('.slot-box').forEach(box => {
+        let match = true;
+        if (slotType !== 'any' && !box.querySelector('.slot-type-label').innerText.includes(slotType)) {
+          match = false;
+        }
+        box.style.display = match ? 'block' : 'none';
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // Booking Modal & Execution
+    // ------------------------------------------------------------------------
+    function openBookingModalForSlot(slotId, slotNumber, facilityName, facilityId, baseRate, slotType) {
+      if (!customerVehicles.length) {
+        showToast('Please add at least one vehicle before booking a slot.', 'warning');
+        switchTab('vehicles');
+        return;
+      }
+
+      document.getElementById('modalSlotId').value = slotId;
+      document.getElementById('modalFacilityId').value = facilityId;
+      document.getElementById('modalSlotRate').value = baseRate;
+      document.getElementById('modalSlotType').value = slotType;
+      document.getElementById('modalSlotNumber').innerText = `Slot: ${slotNumber} (${slotType})`;
+      document.getElementById('modalSlotFacility').innerText = facilityName;
+
+      // Populate Vehicles Select
+      const vSelect = document.getElementById('modalVehicleSelect');
+      vSelect.innerHTML = customerVehicles.map(v => `
+        <option value="${v.id}" data-type="${v.vehicle_type}">${v.license_plate} (${v.vehicle_type} - ${v.make || ''})</option>
+      `).join('');
+
+      // Set default dates: now to +2 hours
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      const inTwoHours = new Date(now.getTime() + (2 * 60 * 60 * 1000));
+
+      document.getElementById('modalStartTime').value = now.toISOString().slice(0, 16);
+      document.getElementById('modalEndTime').value = inTwoHours.toISOString().slice(0, 16);
+
+      calculateModalEstimate();
+      openModal('bookingModal');
+    }
+
+    async function calculateModalEstimate() {
+      const facilityId = document.getElementById('modalFacilityId').value;
+      const slotType = document.getElementById('modalSlotType').value;
+      const startTime = document.getElementById('modalStartTime').value;
+      const endTime = document.getElementById('modalEndTime').value;
+
+      const vSelect = document.getElementById('modalVehicleSelect');
+      const selectedOption = vSelect.options[vSelect.selectedIndex];
+      const vehicleType = selectedOption ? selectedOption.getAttribute('data-type') : 'four_wheeler';
+
+      if (!startTime || !endTime) return;
+
+      try {
+        const res = await API.post('/customer/reservations/estimate', {
+          facility_id: facilityId,
+          vehicle_type: vehicleType,
+          slot_type: slotType,
+          start_time: startTime,
+          end_time: endTime
+        });
+        document.getElementById('modalEstAmount').innerText = formatCurrency(res.data.estimated_amount);
+        document.getElementById('modalDurationLabel').innerText = `${res.data.duration_hours} billable hours (${res.data.duration_minutes} mins)`;
+      } catch (e) {
+        document.getElementById('modalEstAmount').innerText = 'INR 0.00';
+      }
+    }
+
+    async function submitReservationBooking() {
+      const slotId = document.getElementById('modalSlotId').value;
+      const vehicleId = document.getElementById('modalVehicleSelect').value;
+      const startTime = document.getElementById('modalStartTime').value;
+      const endTime = document.getElementById('modalEndTime').value;
+      const btn = document.getElementById('confirmBookingBtn');
+
+      btn.disabled = true;
+      btn.innerText = 'Confirming...';
+
+      try {
+        const res = await API.post('/customer/reservations', {
+          slot_id: parseInt(slotId),
+          vehicle_id: parseInt(vehicleId),
+          start_time: startTime,
+          end_time: endTime
+        });
+        showToast('Reservation Confirmed Successfully!', 'success');
+        closeModal('bookingModal');
+        viewQRForReservation(res.data);
+        loadOverview();
+      } catch (err) {
+        showToast(err.message || 'Booking failed.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Confirm & Book Slot';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // QR Code Display
+    // ------------------------------------------------------------------------
+    function viewQRForReservation(res) {
+      if (!res) return;
+      document.getElementById('qrResCode').innerText = res.reservation_code;
+      document.getElementById('qrFacilitySlot').innerText = `Slot ${res.slot_number} • ${res.facility_name}`;
+      document.getElementById('qrSecureToken').innerText = `Security Token: ${res.qr_token}`;
+
+      const container = document.getElementById('qrCodeContainer');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: res.qr_token,
+        width: 180,
+        height: 180,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      openModal('qrModal');
+    }
+
+    // ------------------------------------------------------------------------
+    // My Reservations Tab
+    // ------------------------------------------------------------------------
+    async function loadReservations() {
+      const tbody = document.querySelector('#allReservationsTable tbody');
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Loading reservations...</td></tr>';
+      try {
+        const res = await API.get('/customer/reservations');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No reservations yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.reservation_code)}</strong></td>
+            <td>${escapeHtml(r.facility_name)} • <span class="badge badge-available">${escapeHtml(r.slot_number)}</span></td>
+            <td>${escapeHtml(r.license_plate)} (${escapeHtml(r.vehicle_type)})</td>
+            <td>${formatDateTime(r.start_time)}</td>
+            <td>${formatDateTime(r.end_time)}</td>
+            <td><strong>${formatCurrency(r.estimated_amount)}</strong></td>
+            <td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-outline btn-sm" onclick='viewQRForReservation(${JSON.stringify(r)})'>QR</button>
+                ${r.status === 'confirmed' ? `<button class="btn btn-danger btn-sm" onclick="cancelReservation(${r.id})">Cancel</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Failed to load reservations.</td></tr>';
+      }
+    }
+
+    async function cancelReservation(resId) {
+      if (!confirm("Are you sure you want to cancel this reservation?")) return;
+      try {
+        await API.post(`/customer/reservations/${resId}/cancel`, { reason: 'Cancelled by customer from portal' });
+        showToast('Reservation cancelled successfully.', 'success');
+        loadReservations();
+        loadOverview();
+      } catch (e) {
+        showToast(e.message || 'Failed to cancel reservation.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Vehicles Tab
+    // ------------------------------------------------------------------------
+    async function loadVehicles() {
+      const tbody = document.querySelector('#vehiclesTable tbody');
+      try {
+        const res = await API.get('/customer/vehicles');
+        customerVehicles = res.data || [];
+
+        // Also update Pass vehicle dropdown
+        const pVehSelect = document.getElementById('passVehicle');
+        if (pVehSelect) {
+          pVehSelect.innerHTML = customerVehicles.map(v => `<option value="${v.id}">${v.license_plate} (${v.vehicle_type})</option>`).join('');
+        }
+
+        if (!customerVehicles.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No vehicles added yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = customerVehicles.map(v => `
+          <tr>
+            <td><strong>${escapeHtml(v.license_plate)}</strong></td>
+            <td>${escapeHtml(v.vehicle_type)}</td>
+            <td>${escapeHtml(v.make || '-')} ${escapeHtml(v.model || '')}</td>
+            <td>${escapeHtml(v.color || '-')}</td>
+            <td>${v.is_default ? '<span class="badge badge-successful">Default</span>' : '-'}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteVehicle(${v.id})">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load vehicles.</td></tr>';
+      }
+    }
+
+    document.getElementById('addVehicleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const plate = document.getElementById('vPlate').value.trim();
+      const vtype = document.getElementById('vType').value;
+      const make = document.getElementById('vMake').value.trim();
+      const model = document.getElementById('vModel').value.trim();
+      const color = document.getElementById('vColor').value.trim();
+      const isDefault = document.getElementById('vDefault').checked;
+
+      try {
+        await API.post('/customer/vehicles', {
+          license_plate: plate,
+          vehicle_type: vtype,
+          make, model, color,
+          is_default: isDefault
+        });
+        showToast('Vehicle registered successfully!', 'success');
+        document.getElementById('addVehicleForm').reset();
+        loadVehicles();
+        loadOverview();
+      } catch (err) {
+        showToast(err.message || 'Failed to add vehicle.', 'error');
+      }
+    });
+
+    async function deleteVehicle(id) {
+      if (!confirm("Delete this vehicle?")) return;
+      try {
+        await API.delete(`/customer/vehicles/${id}`);
+        showToast('Vehicle deleted.', 'success');
+        loadVehicles();
+        loadOverview();
+      } catch (e) {
+        showToast(e.message || 'Cannot delete vehicle.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Parking Passes Tab
+    // ------------------------------------------------------------------------
+    function updatePassPricePreview(type) {
+      const customGroup = document.getElementById('customDaysGroup');
+      const display = document.getElementById('passPriceDisplay');
+      if (type === 'daily') {
+        customGroup.style.display = 'none';
+        display.innerText = 'INR 150.00';
+      } else if (type === 'weekly') {
+        customGroup.style.display = 'none';
+        display.innerText = 'INR 800.00';
+      } else if (type === 'monthly') {
+        customGroup.style.display = 'none';
+        display.innerText = 'INR 2,500.00';
+      } else if (type === 'custom') {
+        customGroup.style.display = 'block';
+        const days = parseInt(document.getElementById('passCustomDays').value || 1);
+        display.innerText = formatCurrency(days * 120);
+      }
+    }
+
+    document.getElementById('buyPassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const vehicleId = document.getElementById('passVehicle').value;
+      const passType = document.getElementById('passTypeSelect').value;
+      const customDays = document.getElementById('passCustomDays').value;
+
+      try {
+        const res = await API.post('/customer/passes', {
+          vehicle_id: parseInt(vehicleId),
+          pass_type: passType,
+          custom_days: passType === 'custom' ? parseInt(customDays) : null
+        });
+        showToast(`Pass ${res.data.pass_code} activated successfully!`, 'success');
+        loadPasses();
+        loadOverview();
+      } catch (err) {
+        showToast(err.message || 'Failed to purchase pass.', 'error');
+      }
+    });
+
+    async function loadPasses() {
+      const tbody = document.querySelector('#passesTable tbody');
+      try {
+        const res = await API.get('/customer/passes');
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No passes purchased yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(p => `
+          <tr>
+            <td><strong>${escapeHtml(p.pass_code)}</strong></td>
+            <td>${escapeHtml(p.license_plate)}</td>
+            <td><span class="badge badge-custom">${escapeHtml(p.pass_type.toUpperCase())}</span></td>
+            <td>${formatCurrency(p.price)}</td>
+            <td>${formatDateTime(p.valid_until)}</td>
+            <td><span class="badge badge-${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
+            <td>
+              ${(p.status === 'pending' || p.payment_status === 'pending') ? `
+                <button class="btn btn-primary btn-sm" onclick="openPaymentModal('pass', ${p.id}, '${escapeHtml(p.pass_code)}', ${p.price})">💳 Pay Now</button>
+              ` : '<span style="color:var(--success); font-weight:600; font-size:12px;">Active & Paid</span>'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Failed to load passes.</td></tr>';
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Waitlist Tab
+    // ------------------------------------------------------------------------
+    document.getElementById('joinWaitlistForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const facilityId = document.getElementById('wlFacility').value;
+      const vehicleType = document.getElementById('wlVehicleType').value;
+      const slotType = document.getElementById('wlSlotType').value;
+
+      try {
+        const res = await API.post('/customer/waitlist', {
+          facility_id: parseInt(facilityId),
+          vehicle_type: vehicleType,
+          preferred_slot_type: slotType
+        });
+        showToast(res.message || 'Joined waitlist queue!', 'success');
+        loadWaitlist();
+      } catch (err) {
+        showToast(err.message || 'Failed to join waitlist.', 'error');
+      }
+    });
+
+    async function loadWaitlist() {
+      const container = document.getElementById('waitlistEntriesContainer');
+      try {
+        const res = await API.get('/customer/waitlist');
+        const rows = res.data || [];
+        if (!rows.length) {
+          container.innerHTML = '<div class="empty-state">You are not currently waiting in any facility waitlist.</div>';
+          return;
+        }
+        container.innerHTML = rows.map(w => `
+          <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:var(--radius-md); padding:20px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <div>
+                <h4 style="font-size:16px; font-weight:700;">${w.facility_name} (${w.facility_city})</h4>
+                <div style="font-size:12px; color:var(--text-muted);">Vehicle Type: ${w.vehicle_type} • Preference: ${w.preferred_slot_type}</div>
+              </div>
+              <span class="badge badge-${w.status}">${w.status.toUpperCase()}</span>
+            </div>
+            
+            ${w.status === 'offered' ? `
+              <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:var(--radius-sm); padding:16px; margin:12px 0;">
+                <h5 style="color:#065f46; font-size:15px; font-weight:700; margin-bottom:4px;">🎉 Slot Offered: ${w.offered_slot_number || 'Available Slot'}</h5>
+                <p style="font-size:13px; color:#166534; margin-bottom:12px;">Offer expires at: <strong>${formatDateTime(w.offer_expires_at)}</strong></p>
+                <div style="display:flex; gap:10px;">
+                  <button class="btn btn-success btn-sm" onclick="respondWaitlist(${w.id}, true)">Accept Offer & Book</button>
+                  <button class="btn btn-danger btn-sm" onclick="respondWaitlist(${w.id}, false)">Decline</button>
+                </div>
+              </div>
+            ` : `
+              <div style="display:flex; align-items:center; gap:16px; margin-top:8px;">
+                <div style="background:#eff6ff; padding:8px 16px; border-radius:var(--radius-sm); font-size:18px; font-weight:800; color:var(--primary);">
+                  Queue #${w.queue_position}
+                </div>
+                <div style="font-size:13px; color:var(--text-muted);">We will hold a slot and notify you as soon as one is freed!</div>
+              </div>
+            `}
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state">Failed to load waitlist entries.</div>';
+      }
+    }
+
+    async function respondWaitlist(id, accept) {
+      try {
+        const res = await API.post(`/customer/waitlist/${id}/respond`, { accept });
+        showToast(res.message || 'Response recorded.', 'success');
+        loadWaitlist();
+        loadOverview();
+      } catch (e) {
+        showToast(e.message || 'Error responding to offer.', 'error');
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Sessions & Payments Tab (Real-Time Live Billing, Active Poll, Receipts)
+    // ------------------------------------------------------------------------
+    let activeSessionPollingTimer = null;
+    let activeSessionTickerTimer = null;
+    let activeSessionEntryDate = null;
+    let currentCustomerPayments = [];
+    let currentCustomerSessions = [];
+
+    async function loadActiveSession() {
+      const container = document.getElementById('activeSessionContainer');
+      if (!container) return;
+
+      try {
+        const res = await API.get('/customer/sessions/active');
+        const sess = res.data;
+        if (!sess || !sess.id || !sess.session_code) {
+          if (activeSessionTickerTimer) clearInterval(activeSessionTickerTimer);
+          activeSessionTickerTimer = null;
+          activeSessionEntryDate = null;
+          container.innerHTML = `
+            <div class="content-card" style="border-left:4px solid var(--primary);">
+              <div class="card-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+                <div>
+                  <h3 style="font-size:16px; font-weight:700; color:var(--text-dark); margin-bottom:4px;">🅿️ No Active Parking Session</h3>
+                  <p style="font-size:13px; color:var(--text-muted); margin:0;">
+                    You do not currently have a parked vehicle. Reserve a spot ahead of time or drive in for seamless barrier entry.
+                  </p>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="switchTab('book')">📅 Book a Slot</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        activeSessionEntryDate = parseSafeDate(sess.entry_time_iso || sess.entry_time);
+        const est = sess.realtime_estimate || {};
+
+        container.innerHTML = `
+          <div class="live-session-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; border-bottom:1px solid #bbf7d0; padding-bottom:12px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="live-pulse-dot"></span>
+                <span style="font-size:12px; font-weight:800; letter-spacing:0.8px; color:#065f46; text-transform:uppercase;">
+                  PARKING IN PROGRESS • LIVE
+                </span>
+                <span class="badge badge-in_progress" style="font-weight:700;">${escapeHtml(sess.session_code)}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:12px; color:#166534;">Auto-refreshes every 30s</span>
+                <button class="btn btn-outline btn-sm" style="border-color:#86efac; color:#166534; background:#fff;" onclick="loadActiveSession()">🔄 Refresh Estimate</button>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:16px;">
+              <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+                <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">Facility & Floor/Zone</div>
+                <div style="font-size:15px; font-weight:700; color:#0f172a; margin-top:2px;">${escapeHtml(sess.facility_name)}</div>
+                <div style="font-size:12px; color:#059669; font-weight:600;">${escapeHtml(sess.floor_name || 'Floor 1')} • ${escapeHtml(sess.zone_name || 'Zone A')}</div>
+              </div>
+
+              <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+                <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">Assigned Slot</div>
+                <div style="font-size:15px; font-weight:700; color:#0f172a; margin-top:2px;">Slot: ${escapeHtml(sess.slot_number || '-')}</div>
+                <div style="font-size:12px; color:#64748b; text-transform:capitalize;">Type: ${escapeHtml(sess.slot_type || 'standard')}</div>
+              </div>
+
+              <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+                <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">Parked Vehicle</div>
+                <div style="font-size:15px; font-weight:700; color:#0f172a; margin-top:2px;">${escapeHtml(sess.license_plate)}</div>
+                <div style="font-size:12px; color:#64748b;">${escapeHtml(sess.make || '')} ${escapeHtml(sess.model || '')} (${escapeHtml(sess.vehicle_type || 'four_wheeler')})</div>
+              </div>
+
+              <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+                <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">Entry Timestamp</div>
+                <div style="font-size:14px; font-weight:700; color:#0f172a; margin-top:2px;">${formatDateTime(sess.entry_time_iso || sess.entry_time)}</div>
+                <div style="font-size:11px; color:#64748b;">Gate check-in recorded</div>
+              </div>
+
+              <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+                <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">Live Duration</div>
+                <div style="font-size:20px; font-weight:800; color:#047857; margin-top:2px;" id="liveSessionDurationTicker">Calculating...</div>
+                <div style="font-size:11px; color:#64748b;">Elapsed real-time</div>
+              </div>
+            </div>
+
+            <!-- Real-Time Server Billing Breakdown Box -->
+            <div style="background:#fff; border:1px solid #86efac; border-radius:8px; padding:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div style="font-size:12px; text-transform:uppercase; color:#64748b; font-weight:700;">Live Server-Calculated Tariff (Per-Minute Billing)</div>
+                  <div style="font-size:13px; color:#334155; margin-top:2px;">
+                    Rule: <strong>${escapeHtml(est.rate_rule_name || 'Standard Tariff')}</strong> •
+                    Hourly: <strong>${formatCurrency(est.hourly_rate || sess.base_hourly_rate || 40)} / hr</strong> •
+                    Per-Minute: <strong>${formatCurrency(est.per_minute_rate || 0.67)} / min</strong>
+                    ${est.is_grace_period ? '<span class="badge badge-available" style="margin-left:6px;">Grace Period Active</span>' : ''}
+                  </div>
+                  <div style="font-size:11px; color:#64748b; margin-top:4px;">
+                    Billable: ${est.billable_minutes || est.duration_minutes || 0} mins • Base: ${formatCurrency(est.base_fee || est.estimated_parking_fee || 0)} | Overstay: ${formatCurrency(est.overstay_penalty || 0)} | Taxes: ${formatCurrency(est.tax_amount || 0)}
+                  </div>
+                  <div style="font-size:11px; color:#166534; font-weight:600; margin-top:6px;">
+                    ℹ️ Estimated parking amount. Final amount is calculated when the vehicle exits.
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:700;">Current Estimated Total</div>
+                  <div style="font-size:28px; font-weight:900; color:#059669; line-height:1.1;">${formatCurrency(est.estimated_total_amount || est.total_estimated_fee || 0)}</div>
+                  <div style="font-size:11px; color:#64748b;">Server-computed • Settled on exit</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (!activeSessionTickerTimer) {
+          updateActiveTicker();
+          activeSessionTickerTimer = setInterval(updateActiveTicker, 1000);
+        }
+      } catch (e) {
+        console.error('Error fetching active session:', e);
+      }
+    }
+
+    function updateActiveTicker() {
+      const el = document.getElementById('liveSessionDurationTicker');
+      if (!el) return;
+      if (!activeSessionEntryDate || isNaN(activeSessionEntryDate.getTime())) {
+        el.innerText = 'Active (Live)';
+        return;
+      }
+      const now = new Date();
+      const diffMs = Math.max(0, now - activeSessionEntryDate);
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      el.innerText = `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+    }
+
+    async function loadSessionsAndPayments() {
+      const sessBody = document.querySelector('#sessionsTable tbody');
+      const banner = document.getElementById('pendingPaymentsBanner');
+
+      // Load active session card immediately
+      loadActiveSession();
+
+      if (!activeSessionPollingTimer) {
+        activeSessionPollingTimer = setInterval(loadActiveSession, 30000);
+      }
+
+      try {
+        const [sRes, pRes, passRes] = await Promise.all([
+          API.get('/customer/sessions'),
+          API.get('/customer/payments'),
+          API.get('/customer/passes')
+        ]);
+        const sessions = sRes.data || [];
+        const payments = pRes.data || [];
+        const passes = passRes.data || [];
+
+        currentCustomerSessions = sessions;
+        currentCustomerPayments = payments;
+
+        // Pending payments notice banner
+        const pendingSessions = sessions.filter(s => s.status === 'completed' && s.payment_status === 'pending');
+        const pendingPasses = passes.filter(p => p.payment_status === 'pending' || p.status === 'pending');
+
+        if (pendingSessions.length > 0 || pendingPasses.length > 0) {
+          banner.style.display = 'block';
+          banner.innerHTML = `
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:var(--radius-md); padding:16px;">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                <span style="font-size:20px;">⚠️</span>
+                <h4 style="margin:0; font-size:15px; font-weight:700; color:#92400e;">
+                  Pending Payment Notice (${pendingSessions.length + pendingPasses.length} item${pendingSessions.length + pendingPasses.length > 1 ? 's' : ''})
+                </h4>
+              </div>
+              <p style="font-size:13px; color:#78350f; margin-bottom:12px;">
+                Please settle the pending dues below to receive your official tax invoice and prevent vehicle exit holds.
+              </p>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                ${pendingSessions.map(s => `
+                  <div style="background:#ffffff; border:1px solid #fef3c7; border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <strong>Parking Session ${escapeHtml(s.session_code)}</strong> •
+                      <span>${escapeHtml(s.facility_name)}</span> •
+                      <span>Exit: ${formatDateTime(s.exit_time)}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                      <span style="font-weight:700; font-size:15px; color:#b45309;">${formatCurrency(s.total_amount)}</span>
+                      <button class="btn btn-primary btn-sm" onclick="openPaymentModal('session', ${s.id}, '${escapeHtml(s.session_code)}', ${s.total_amount})">💳 Pay Now</button>
+                    </div>
+                  </div>
+                `).join('')}
+                ${pendingPasses.map(p => `
+                  <div style="background:#ffffff; border:1px solid #fef3c7; border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <strong>Parking Pass ${escapeHtml(p.pass_code)}</strong> •
+                      <span>Type: ${escapeHtml(p.pass_type.toUpperCase())}</span> •
+                      <span>Vehicle: ${escapeHtml(p.license_plate)}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                      <span style="font-weight:700; font-size:15px; color:#b45309;">${formatCurrency(p.price)}</span>
+                      <button class="btn btn-primary btn-sm" onclick="openPaymentModal('pass', ${p.id}, '${escapeHtml(p.pass_code)}', ${p.price})">💳 Pay Now</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          banner.style.display = 'none';
+        }
+
+        // Render completed sessions
+        if (!sessions.length) {
+          sessBody.innerHTML = '<tr><td colspan="9" class="empty-state">No parking sessions found.</td></tr>';
+        } else {
+          sessBody.innerHTML = sessions.map(s => `
+            <tr>
+              <td><strong>${escapeHtml(s.session_code)}</strong></td>
+              <td>${escapeHtml(s.facility_name)} • <span class="badge badge-available">${escapeHtml(s.slot_number)}</span></td>
+              <td>${escapeHtml(s.license_plate)}</td>
+              <td>${formatDateTime(s.entry_time)}</td>
+              <td>${s.exit_time ? formatDateTime(s.exit_time) : '<span class="badge badge-reserved">Parked</span>'}</td>
+              <td>${s.duration_minutes !== null ? `${s.duration_minutes} mins` : '-'}</td>
+              <td><strong>${formatCurrency(s.total_amount)}</strong></td>
+              <td><span class="badge badge-${escapeHtml(s.payment_status)}">${escapeHtml(s.payment_status)}</span></td>
+              <td>
+                ${s.status === 'completed' && s.payment_status === 'pending' ? `
+                  <button class="btn btn-primary btn-sm" onclick="openPaymentModal('session', ${s.id}, '${escapeHtml(s.session_code)}', ${s.total_amount})">💳 Pay Now</button>
+                ` : (s.payment_status === 'paid' ? `
+                  <button class="btn btn-outline btn-sm" onclick="openReceiptModalBySession(${s.id})">🧾 View Receipt</button>
+                ` : '-')}
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        renderPaymentsTable(payments);
+      } catch (e) {
+        console.error('Error loading sessions/payments:', e);
+      }
+    }
+
+    function renderPaymentsTable(payments) {
+      const payBody = document.querySelector('#paymentsTable tbody');
+      if (!payments.length) {
+        payBody.innerHTML = '<tr><td colspan="8" class="empty-state">No payment transactions recorded.</td></tr>';
+        return;
+      }
+      payBody.innerHTML = payments.map(p => `
+        <tr>
+          <td><strong>${escapeHtml(p.payment_reference)}</strong></td>
+          <td>${p.session_id ? `Session SES-${p.session_id}` : (p.pass_id ? `Pass PASS-${p.pass_id}` : 'Reservation')}</td>
+          <td><strong>${formatCurrency(p.amount)}</strong></td>
+          <td>${escapeHtml((p.payment_method || 'UPI').toUpperCase())}</td>
+          <td><span class="badge badge-custom">${p.is_simulated ? 'SIMULATED' : 'GATEWAY'}</span></td>
+          <td>${formatDateTime(p.created_at)}</td>
+          <td><span class="badge badge-${escapeHtml(p.status)}">${escapeHtml(p.status.toUpperCase())}</span></td>
+          <td>
+            ${(p.status === 'successful' || p.status === 'refunded' || p.status === 'partially_refunded') ? `
+              <button class="btn btn-outline btn-sm" onclick="openReceiptModal(${p.id})">🧾 Receipt</button>
+            ` : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterPayments() {
+      const filter = document.getElementById('paymentStatusFilter').value;
+      if (filter === 'all') {
+        renderPaymentsTable(currentCustomerPayments);
+      } else {
+        const filtered = currentCustomerPayments.filter(p => p.status === filter);
+        renderPaymentsTable(filtered);
+      }
+    }
+
+    function togglePaymentGatewayMode() {
+      const selected = document.querySelector('input[name="payGatewayMode"]:checked');
+      const mode = selected ? selected.value : 'simulated';
+      const simControls = document.getElementById('simulatedPaymentControls');
+      const gateNotice = document.getElementById('gatewayPaymentNotice');
+      if (mode === 'simulated') {
+        if (simControls) simControls.style.display = 'block';
+        if (gateNotice) gateNotice.style.display = 'none';
+      } else {
+        if (simControls) simControls.style.display = 'none';
+        if (gateNotice) gateNotice.style.display = 'block';
+      }
+    }
+
+    async function openPaymentModal(itemType, id, itemCode, amount) {
+      const type = (typeof itemType === 'string') ? itemType : 'session';
+      const itemId = (typeof itemType === 'number') ? itemType : id;
+      const code = (typeof itemType === 'number') ? (id || 'SES-' + itemId) : itemCode;
+      let amt = (typeof itemType === 'number') ? itemCode : amount;
+
+      document.getElementById('payItemType').value = type;
+      document.getElementById('payItemId').value = itemId;
+      document.getElementById('payItemTypeLabel').innerText = type === 'pass' ? 'Parking Pass:' : (type === 'reservation' ? 'Advance Reservation:' : 'Parking Session:');
+      document.getElementById('payModalItemCode').innerText = code;
+      document.getElementById('payModalBaseFee').innerText = formatCurrency(amt);
+      document.getElementById('payModalTaxFee').innerText = 'Taxes / Surcharges Included';
+      document.getElementById('payModalAmount').innerText = formatCurrency(amt);
+
+      // If paying for a session, fetch authoritative server bill breakdown
+      if (type === 'session') {
+        try {
+          const res = await API.get(`/customer/sessions/${itemId}/bill`);
+          const bill = res.data;
+          amt = bill.total_amount;
+          document.getElementById('payModalItemCode').innerText = `${bill.session_code} (${bill.license_plate} • Slot ${bill.slot_number})`;
+          document.getElementById('payModalBaseFee').innerText = `${formatCurrency(bill.parking_fee)} (${bill.duration_minutes} mins @ ₹${bill.per_minute_rate}/min)`;
+          document.getElementById('payModalTaxFee').innerText = `Tax: ${formatCurrency(bill.tax_amount)} | Penalty: ${formatCurrency(bill.penalty_fee)}`;
+          document.getElementById('payModalAmount').innerText = formatCurrency(bill.total_amount);
+        } catch (e) {
+          console.warn('Could not fetch server bill details, using cached amount:', e);
+        }
+      }
+
+      // Default to simulated mode
+      const simRadio = document.querySelector('input[name="payGatewayMode"][value="simulated"]');
+      if (simRadio) simRadio.checked = true;
+      togglePaymentGatewayMode();
+
+      openModal('paymentModal');
+    }
+
+    async function submitPayment() {
+      const itemType = document.getElementById('payItemType').value || 'session';
+      const itemId = parseInt(document.getElementById('payItemId').value);
+      const selectedMode = document.querySelector('input[name="payGatewayMode"]:checked');
+      const mode = selectedMode ? selectedMode.value : 'simulated';
+      const method = document.getElementById('payMethodSelect').value;
+      const outcome = document.getElementById('payOutcomeSelect').value;
+      const btn = document.getElementById('payModalSubmitBtn');
+
+      btn.disabled = true;
+      btn.innerText = 'Processing Payment...';
+
+      try {
+        let payload = {};
+        if (itemType === 'session') {
+          payload.session_id = itemId;
+        } else if (itemType === 'pass') {
+          payload.pass_id = itemId;
+        } else if (itemType === 'reservation') {
+          payload.reservation_id = itemId;
+        }
+
+        if (mode === 'gateway') {
+          payload.gateway_provider = 'razorpay';
+          const res = await API.post('/customer/payments/pay', payload);
+          showToast('Online Gateway order initiated: ' + (res.data.order_id || 'Order Created'), 'info');
+          closeModal('paymentModal');
+          await loadSessionsAndPayments();
+          await loadOverview();
+          return;
+        }
+
+        // Simulated Mode
+        payload.payment_method = method;
+        payload.simulation_outcome = outcome;
+
+        const res = await API.post('/customer/payments/pay', payload);
+
+        if (outcome === 'successful') {
+          const payRef = res.data.payment_reference;
+          const payId = res.data.id;
+          showToast(`Payment of ${formatCurrency(res.data.amount)} successful! Ref: ${payRef}`, 'success');
+          closeModal('paymentModal');
+          
+          // Automatic UI state refresh without page reload
+          await loadSessionsAndPayments();
+          await loadOverview();
+          if (itemType === 'pass') loadPasses();
+
+          if (payId) {
+            setTimeout(() => {
+              openReceiptModal(payId);
+            }, 600);
+          }
+        } else {
+          showToast(`Payment simulation recorded as: ${outcome.toUpperCase()} (Session remains pending)`, 'error');
+          closeModal('paymentModal');
+          await loadSessionsAndPayments();
+          await loadOverview();
+        }
+      } catch (err) {
+        showToast(err.message || 'Payment processing error.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Confirm & Settle Payment';
+      }
+    }
+
+    // Alias for backwards compatibility
+    const submitSimulatedPayment = submitPayment;
+
+    async function openReceiptModal(paymentId) {
+      const content = document.getElementById('receiptModalContent');
+      content.innerHTML = '<div class="empty-state">Loading official receipt...</div>';
+      openModal('receiptModal');
+
+      try {
+        const res = await API.get(`/customer/payments/${paymentId}/receipt`);
+        const r = res.data;
+        content.innerHTML = renderReceiptHTML(r);
+      } catch (err) {
+        content.innerHTML = `<div class="empty-state" style="color:var(--danger);">${escapeHtml(err.message || 'Failed to load receipt.')}</div>`;
+      }
+    }
+
+    async function openReceiptModalBySession(sessionId) {
+      const p = currentCustomerPayments.find(pay => pay.session_id === sessionId && (pay.status === 'successful' || pay.status === 'refunded' || pay.status === 'partially_refunded'));
+      if (p) {
+        openReceiptModal(p.id);
+      } else {
+        try {
+          const res = await API.get('/customer/payments');
+          const payments = res.data || [];
+          const matched = payments.find(pay => pay.session_id === sessionId && (pay.status === 'successful' || pay.status === 'refunded' || pay.status === 'partially_refunded'));
+          if (matched) {
+            openReceiptModal(matched.id);
+          } else {
+            showToast('Receipt not found or payment is still pending.', 'warning');
+          }
+        } catch (e) {
+          showToast('Failed to retrieve receipt record.', 'error');
+        }
+      }
+    }
+
+    function renderReceiptHTML(r) {
+      const cust = r.customer || {};
+      const item = r.item_details || {};
+      const fin = r.financials || {};
+      const refunds = r.refund_history || [];
+
+      return `
+        <div class="receipt-box">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0f172a; padding-bottom:16px; margin-bottom:16px;">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div style="background:#2563eb; color:#fff; width:28px; height:28px; border-radius:6px; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:16px;">P</div>
+                <h2 style="font-size:20px; font-weight:800; color:#0f172a; margin:0;">SmartPark</h2>
+              </div>
+              <div style="font-size:12px; color:#64748b; margin-top:4px;">Central Parking Management Network</div>
+              <div style="font-size:11px; color:#64748b;">GSTIN: 27AABCS1429B1Z8 • support@smartpark.com</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge badge-${escapeHtml(r.status)}" style="font-size:12px; font-weight:700; padding:4px 10px;">
+                ${escapeHtml(r.status.toUpperCase())}
+              </span>
+              <div style="font-size:16px; font-weight:800; color:#0f172a; margin-top:6px;">${escapeHtml(r.invoice_number)}</div>
+              <div style="font-size:11px; color:#64748b;">Issued: ${formatDateTime(r.payment_date)}</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; background:#f8fafc; padding:12px; border-radius:6px;">
+            <div>
+              <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:700;">Billed To (Customer):</div>
+              <div style="font-size:14px; font-weight:700; color:#0f172a; margin-top:2px;">${escapeHtml(cust.name || 'Valued Customer')}</div>
+              <div style="font-size:12px; color:#475569;">${escapeHtml(cust.email || '')}</div>
+              <div style="font-size:12px; color:#475569;">${escapeHtml(cust.phone || '')}</div>
+            </div>
+            <div>
+              <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:700;">Service Information:</div>
+              <div style="font-size:13px; font-weight:600; color:#0f172a; margin-top:2px;">${escapeHtml(item.type)} (${escapeHtml(item.code)})</div>
+              <div style="font-size:12px; color:#475569;">Facility: ${escapeHtml(item.facility)} • Slot: ${escapeHtml(item.slot)}</div>
+              ${item.duration_minutes ? `<div style="font-size:12px; color:#475569;">Duration: ${item.duration_minutes} minutes</div>` : ''}
+            </div>
+          </div>
+
+          <table class="receipt-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th style="text-align:center;">Mode / Method</th>
+                <th style="text-align:right;">Amount (${escapeHtml(fin.currency || 'INR')})</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>${escapeHtml(item.type)} Tariff</strong><br>
+                  <span style="font-size:11px; color:#64748b;">Txn Ref: ${escapeHtml(r.transaction_id)}</span>
+                </td>
+                <td style="text-align:center;">
+                  ${escapeHtml(r.payment_method)} (${escapeHtml(r.payment_mode)})
+                </td>
+                <td style="text-align:right; font-weight:700;">
+                  ${formatCurrency(fin.amount_paid)}
+                </td>
+              </tr>
+              ${fin.refunded_amount > 0 ? `
+                <tr style="color:var(--danger);">
+                  <td>
+                    <strong>Less: Refunded Amount</strong>
+                  </td>
+                  <td style="text-align:center;">-</td>
+                  <td style="text-align:right; font-weight:700;">
+                    -${formatCurrency(fin.refunded_amount)}
+                  </td>
+                </tr>
+              ` : ''}
+              <tr style="background:#f8fafc; font-size:15px;">
+                <td colspan="2" style="font-weight:800; color:#0f172a;">Net Paid Amount:</td>
+                <td style="text-align:right; font-weight:800; color:#2563eb;">
+                  ${formatCurrency(fin.net_amount)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          ${refunds.length > 0 ? `
+            <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:6px; padding:12px; margin-top:12px;">
+              <h5 style="margin:0 0 6px 0; font-size:13px; font-weight:700; color:#9f1239;">Refund Transaction Records:</h5>
+              <div style="font-size:12px; color:#881337;">
+                ${refunds.map(rf => `
+                  <div>• ${formatCurrency(rf.amount)} on ${formatDateTime(rf.created_at)} — Reason: ${escapeHtml(rf.reason || 'Requested refund')} (Ref: ${escapeHtml(rf.refund_reference)})</div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div style="margin-top:20px; border-top:1px dashed #cbd5e1; padding-top:12px; text-align:center; font-size:11px; color:#94a3b8;">
+            This is an official computer-generated parking receipt & tax invoice.<br>
+            SmartPark Automated Parking Management System • All Rights Reserved.
+          </div>
+        </div>
+      `;
+    }
+
+    function printReceipt() {
+      window.print();
+    }
+
+    // ------------------------------------------------------------------------
+    // Feedback Tab
+    // ------------------------------------------------------------------------
+    async function loadFeedbackTab() {
+      try {
+        const [sessRes, fbRes] = await Promise.all([
+          API.get('/customer/sessions'),
+          API.get('/customer/feedback')
+        ]);
+        const sessions = (sessRes.data || []).filter(s => s.status === 'completed' && !s.feedback_id);
+        const fbSelect = document.getElementById('fbSessionSelect');
+
+        if (!sessions.length) {
+          fbSelect.innerHTML = '<option value="">No unrated completed sessions</option>';
+        } else {
+          fbSelect.innerHTML = sessions.map(s => `
+            <option value="${s.id}">${s.session_code} at ${s.facility_name} (${formatDate(s.entry_time)})</option>
+          `).join('');
+        }
+
+        const myFeedback = fbRes.data || [];
+        const container = document.getElementById('myFeedbackContainer');
+        if (!myFeedback.length) {
+          container.innerHTML = '<div class="empty-state">No feedback submitted yet.</div>';
+        } else {
+          container.innerHTML = myFeedback.map(fb => `
+            <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:16px; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <span style="color:#f59e0b; font-weight:700;">${'★'.repeat(fb.rating)}${'☆'.repeat(5 - fb.rating)}</span>
+                <span style="font-size:12px; color:var(--text-muted);">${formatDate(fb.created_at)}</span>
+              </div>
+              <p style="font-size:14px; margin-bottom:6px;">"${fb.comments || 'No written comments.'}"</p>
+              <div style="font-size:12px; color:var(--text-muted);">Session: ${fb.session_code} • ${fb.facility_name}</div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.getElementById('submitFeedbackForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sessionId = document.getElementById('fbSessionSelect').value;
+      const rating = document.getElementById('fbRating').value;
+      const comments = document.getElementById('fbComments').value.trim();
+
+      if (!sessionId) {
+        showToast('Please select a completed session.', 'warning');
+        return;
+      }
+
+      try {
+        await API.post('/customer/feedback', {
+          session_id: parseInt(sessionId),
+          rating: parseInt(rating),
+          comments
+        });
+        showToast('Feedback submitted successfully! Thank you.', 'success');
+        document.getElementById('submitFeedbackForm').reset();
+        loadFeedbackTab();
+      } catch (err) {
+        showToast(err.message || 'Failed to submit feedback.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Complaints Tab
+    // ------------------------------------------------------------------------
+    async function loadComplaints() {
+      const container = document.getElementById('complaintsListContainer');
+      try {
+        const res = await API.get('/customer/complaints');
+        const rows = res.data || [];
+        if (!rows.length) {
+          container.innerHTML = '<div class="empty-state">No support tickets found.</div>';
+          return;
+        }
+        container.innerHTML = rows.map(c => `
+          <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:18px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="font-size:15px; font-weight:700;">${c.subject}</h4>
+              <span class="badge badge-${c.status}">${c.status.toUpperCase()}</span>
+            </div>
+            <p style="font-size:13px; color:#334155; margin-bottom:12px;">${c.message}</p>
+            ${c.admin_response ? `
+              <div style="background:#eff6ff; border-left:3px solid var(--primary); padding:10px 14px; border-radius:var(--radius-sm); font-size:13px;">
+                <strong>Admin Response:</strong> ${c.admin_response}
+              </div>
+            ` : '<div style="font-size:12px; color:var(--text-muted); font-style:italic;">Awaiting administrative review...</div>'}
+            <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Logged: ${formatDateTime(c.created_at)}</div>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state">Failed to load complaints.</div>';
+      }
+    }
+
+    document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const subject = document.getElementById('compSubject').value.trim();
+      const message = document.getElementById('compMsg').value.trim();
+
+      try {
+        await API.post('/customer/complaints', { subject, message });
+        showToast('Complaint ticket logged successfully.', 'success');
+        document.getElementById('complaintForm').reset();
+        loadComplaints();
+      } catch (err) {
+        showToast(err.message || 'Failed to submit complaint.', 'error');
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // Notifications Tab
+    // ------------------------------------------------------------------------
+    async function loadNotificationsTab() {
+      const container = document.getElementById('notificationsListContainer');
+      try {
+        const res = await API.get('/customer/notifications');
+        const rows = res.data || [];
+        if (!rows.length) {
+          container.innerHTML = '<div class="empty-state">No notifications.</div>';
+          return;
+        }
+        container.innerHTML = rows.map(n => `
+          <div style="background:${n.is_read ? '#ffffff' : '#f0fdf4'}; border:1px solid ${n.is_read ? 'var(--border-color)' : '#bbf7d0'}; border-radius:var(--radius-sm); padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--text-main); margin-bottom:4px;">${n.title}</div>
+              <div style="font-size:13px; color:#334155;">${n.message}</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">${formatDateTime(n.created_at)}</div>
+            </div>
+            ${!n.is_read ? `
+              <button class="btn btn-outline btn-sm" onclick="markNotifRead(${n.id})">Mark Read</button>
+            ` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="empty-state">Failed to load notifications.</div>';
+      }
+    }
+
+    async function loadUnreadNotificationsCount() {
+      try {
+        const res = await API.get('/customer/notifications', { unread_only: 'true' });
+        const unread = res.data || [];
+        const badge = document.getElementById('notifBadge');
+        const dot = document.getElementById('topNotifDot');
+        if (unread.length > 0) {
+          badge.innerText = unread.length;
+          badge.style.display = 'inline-flex';
+          dot.style.display = 'block';
+        } else {
+          badge.style.display = 'none';
+          dot.style.display = 'none';
+        }
+      } catch (e) {}
+    }
+
+    async function markNotifRead(id) {
+      await API.put(`/customer/notifications/${id}/read`);
+      loadNotificationsTab();
+      loadUnreadNotificationsCount();
+    }
+
+    async function markAllNotificationsRead() {
+      await API.put('/customer/notifications/read-all');
+      showToast('All notifications marked as read.', 'success');
+      loadNotificationsTab();
+      loadUnreadNotificationsCount();
+    }
+
+    // ------------------------------------------------------------------------
+    // Profile & Password Tab
+    // ------------------------------------------------------------------------
+    async function loadProfileForm() {
+      try {
+        const res = await API.get('/auth/profile');
+        const u = res.data;
+        document.getElementById('profEmail').value = u.email;
+        document.getElementById('profName').value = u.full_name;
+        document.getElementById('profPhone').value = u.phone || '';
+        document.getElementById('profAddress').value = u.details?.address || '';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('profName').value.trim();
+      const phone = document.getElementById('profPhone').value.trim();
+      const address = document.getElementById('profAddress').value.trim();
+
+      try {
+        await API.put('/auth/profile', { full_name: name, phone, address });
+        showToast('Profile updated successfully!', 'success');
+        const user = Auth.getUser();
+        user.full_name = name;
+        Auth.setAuth(Auth.getToken(), user);
+        document.getElementById('sidebarUserName').innerText = name;
+      } catch (err) {
+        showToast(err.message || 'Failed to update profile.', 'error');
+      }
+    });
+
+    document.getElementById('pwdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPwd = document.getElementById('oldPwd').value;
+      const newPwd = document.getElementById('newPwd').value;
+
+      try {
+        await API.post('/auth/change-password', { old_password: oldPwd, new_password: newPwd });
+        showToast('Password changed successfully!', 'success');
+        document.getElementById('pwdForm').reset();
+      } catch (err) {
+        showToast(err.message || 'Password update failed.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
